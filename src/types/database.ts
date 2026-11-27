@@ -1,0 +1,698 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+// ─── Enumerations ─────────────────────────────────────────────────────────────
+
+export type UserRole =
+  | 'ADMIN'
+  | 'DOCTOR'
+  | 'NURSE'
+  | 'RECEPTIONIST'
+  | 'PHARMACIST'
+  | 'LAB_STAFF'
+  | 'BILLING_STAFF'
+  | 'PATIENT'
+
+export type Gender = 'MALE' | 'FEMALE' | 'OTHER'
+
+export type AppointmentStatus =
+  | 'SCHEDULED'
+  | 'CONFIRMED'
+  | 'IN_PROGRESS'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'NO_SHOW'
+
+export type BedStatus = 'AVAILABLE' | 'OCCUPIED' | 'MAINTENANCE' | 'RESERVED'
+
+export type AdmissionStatus = 'ADMITTED' | 'DISCHARGED' | 'TRANSFERRED'
+
+export type EncounterType = 'OUTPATIENT' | 'INPATIENT' | 'EMERGENCY' | 'TELEMEDICINE'
+
+export type EncounterStatus = 'OPEN' | 'COMPLETED' | 'CANCELLED'
+
+export type PrescriptionStatus = 'PENDING' | 'DISPENSED' | 'CANCELLED'
+
+export type StockTransactionType = 'IN' | 'OUT' | 'ADJUSTMENT' | 'RETURN' | 'EXPIRED'
+
+export type LabOrderStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'
+
+export type LabResultStatus = 'NORMAL' | 'ABNORMAL' | 'CRITICAL'
+
+export type EmergencyRequestStatus =
+  | 'PENDING'
+  | 'ACCEPTED'
+  | 'PARTIALLY_FULFILLED'
+  | 'FULFILLED'
+  | 'REJECTED'
+  | 'CANCELLED'
+
+export type InvoiceStatus = 'DRAFT' | 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE' | 'CANCELLED'
+
+export type PaymentMethod = 'CASH' | 'CARD' | 'INSURANCE' | 'BANK_TRANSFER' | 'UPI'
+
+export type NotificationType = 'INFO' | 'WARNING' | 'ALERT' | 'SUCCESS'
+
+// ─── Database Row Types ───────────────────────────────────────────────────────
+
+export interface Profile {
+  id: string
+  full_name: string
+  avatar_url: string | null
+  phone: string | null
+  role: UserRole
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface StaffProfile {
+  id: string
+  user_id: string
+  department_id: string | null
+  employee_id: string
+  designation: string | null
+  specialization: string | null
+  license_number: string | null
+  joining_date: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Patient {
+  id: string
+  user_id: string | null
+  mrn: string
+  full_name: string
+  date_of_birth: string
+  gender: Gender
+  blood_group: string | null
+  phone: string
+  email: string | null
+  address: string | null
+  emergency_contact_name: string | null
+  emergency_contact_phone: string | null
+  allergies: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Department {
+  id: string
+  name: string
+  code: string
+  description: string | null
+  head_id: string | null
+  location: string | null
+  phone: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface DoctorSchedule {
+  id: string
+  doctor_id: string
+  department_id: string
+  day_of_week: number
+  start_time: string
+  end_time: string
+  slot_duration_minutes: number
+  max_appointments: number
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface Appointment {
+  id: string
+  patient_id: string
+  doctor_id: string
+  department_id: string
+  scheduled_at: string
+  duration_minutes: number
+  status: AppointmentStatus
+  reason: string | null
+  notes: string | null
+  created_by: string
+  created_at: string
+  updated_at: string
+}
+
+export interface Ward {
+  id: string
+  name: string
+  department_id: string
+  ward_type: string
+  total_beds: number
+  floor: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface Bed {
+  id: string
+  ward_id: string
+  bed_number: string
+  status: BedStatus
+  bed_type: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Admission {
+  id: string
+  patient_id: string
+  bed_id: string
+  ward_id: string
+  doctor_id: string
+  admitted_at: string
+  discharged_at: string | null
+  status: AdmissionStatus
+  admission_reason: string
+  discharge_summary: string | null
+  created_by: string
+  created_at: string
+  updated_at: string
+}
+
+export interface Encounter {
+  id: string
+  patient_id: string
+  doctor_id: string
+  appointment_id: string | null
+  admission_id: string | null
+  encounter_type: EncounterType
+  status: EncounterStatus
+  chief_complaint: string | null
+  diagnosis: string | null
+  treatment_plan: string | null
+  started_at: string
+  ended_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Vital {
+  id: string
+  encounter_id: string
+  patient_id: string
+  recorded_by: string
+  temperature_celsius: number | null
+  blood_pressure_systolic: number | null
+  blood_pressure_diastolic: number | null
+  heart_rate_bpm: number | null
+  respiratory_rate: number | null
+  oxygen_saturation: number | null
+  weight_kg: number | null
+  height_cm: number | null
+  notes: string | null
+  recorded_at: string
+  created_at: string
+}
+
+export interface NursingNote {
+  id: string
+  encounter_id: string
+  patient_id: string
+  nurse_id: string
+  note: string
+  noted_at: string
+  created_at: string
+}
+
+export interface Prescription {
+  id: string
+  encounter_id: string
+  patient_id: string
+  doctor_id: string
+  status: PrescriptionStatus
+  notes: string | null
+  dispensed_at: string | null
+  dispensed_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface PrescriptionItem {
+  id: string
+  prescription_id: string
+  medicine_id: string
+  dosage: string
+  frequency: string
+  duration_days: number
+  quantity: number
+  instructions: string | null
+  created_at: string
+}
+
+export interface Medicine {
+  id: string
+  name: string
+  generic_name: string | null
+  brand: string | null
+  category: string
+  form: string
+  strength: string | null
+  unit: string
+  requires_prescription: boolean
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface InventoryBatch {
+  id: string
+  medicine_id: string
+  batch_number: string
+  quantity: number
+  unit_cost: number
+  selling_price: number
+  manufacture_date: string | null
+  expiry_date: string
+  supplier_id: string | null
+  received_at: string
+  created_at: string
+  updated_at: string
+}
+
+export interface StockTransaction {
+  id: string
+  medicine_id: string
+  batch_id: string | null
+  transaction_type: StockTransactionType
+  quantity: number
+  reference_id: string | null
+  reference_type: string | null
+  performed_by: string
+  notes: string | null
+  transacted_at: string
+  created_at: string
+}
+
+export interface LabTest {
+  id: string
+  name: string
+  code: string
+  category: string
+  description: string | null
+  unit: string | null
+  normal_range: string | null
+  turnaround_hours: number | null
+  price: number
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface LabOrder {
+  id: string
+  encounter_id: string
+  patient_id: string
+  ordered_by: string
+  status: LabOrderStatus
+  notes: string | null
+  ordered_at: string
+  created_at: string
+  updated_at: string
+}
+
+export interface LabResult {
+  id: string
+  lab_order_id: string
+  lab_test_id: string
+  patient_id: string
+  value: string | null
+  unit: string | null
+  status: LabResultStatus
+  interpreted_by: string | null
+  notes: string | null
+  resulted_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Supplier {
+  id: string
+  name: string
+  contact_person: string | null
+  phone: string
+  email: string | null
+  address: string | null
+  license_number: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface SupplierMedicine {
+  id: string
+  supplier_id: string
+  medicine_id: string
+  unit_price: number
+  lead_time_days: number | null
+  is_preferred: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface EmergencyRequest {
+  id: string
+  requested_by: string
+  medicine_id: string
+  quantity_needed: number
+  quantity_fulfilled: number
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+  status: EmergencyRequestStatus
+  reason: string
+  needed_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface EmergencyRequestEvent {
+  id: string
+  request_id: string
+  supplier_id: string | null
+  event_type: string
+  quantity: number | null
+  notes: string | null
+  performed_by: string
+  created_at: string
+}
+
+export interface Invoice {
+  id: string
+  patient_id: string
+  encounter_id: string | null
+  invoice_number: string
+  status: InvoiceStatus
+  subtotal: number
+  discount: number
+  tax: number
+  total: number
+  due_date: string | null
+  notes: string | null
+  created_by: string
+  created_at: string
+  updated_at: string
+}
+
+export interface InvoiceItem {
+  id: string
+  invoice_id: string
+  description: string
+  category: string
+  quantity: number
+  unit_price: number
+  discount: number
+  total: number
+  created_at: string
+}
+
+export interface Payment {
+  id: string
+  invoice_id: string
+  amount: number
+  payment_method: PaymentMethod
+  reference_number: string | null
+  notes: string | null
+  paid_at: string
+  received_by: string
+  created_at: string
+}
+
+export interface Notification {
+  id: string
+  user_id: string
+  title: string
+  body: string
+  type: NotificationType
+  is_read: boolean
+  reference_id: string | null
+  reference_type: string | null
+  created_at: string
+}
+
+export interface AuditLog {
+  id: string
+  user_id: string | null
+  action: string
+  table_name: string
+  record_id: string | null
+  old_data: Json | null
+  new_data: Json | null
+  ip_address: string | null
+  user_agent: string | null
+  created_at: string
+}
+
+// ─── Database Schema ───────────────────────────────────────────────────────────
+
+export interface Database {
+  public: {
+    Tables: {
+      profiles: {
+        Row: Profile
+        Insert: Omit<Profile, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<Profile, 'id'>>
+      }
+      staff_profiles: {
+        Row: StaffProfile
+        Insert: Omit<StaffProfile, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<StaffProfile, 'id'>>
+      }
+      patients: {
+        Row: Patient
+        Insert: Omit<Patient, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<Patient, 'id'>>
+      }
+      departments: {
+        Row: Department
+        Insert: Omit<Department, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<Department, 'id'>>
+      }
+      doctor_schedules: {
+        Row: DoctorSchedule
+        Insert: Omit<DoctorSchedule, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<DoctorSchedule, 'id'>>
+      }
+      appointments: {
+        Row: Appointment
+        Insert: Omit<Appointment, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<Appointment, 'id'>>
+      }
+      wards: {
+        Row: Ward
+        Insert: Omit<Ward, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<Ward, 'id'>>
+      }
+      beds: {
+        Row: Bed
+        Insert: Omit<Bed, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<Bed, 'id'>>
+      }
+      admissions: {
+        Row: Admission
+        Insert: Omit<Admission, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<Admission, 'id'>>
+      }
+      encounters: {
+        Row: Encounter
+        Insert: Omit<Encounter, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<Encounter, 'id'>>
+      }
+      vitals: {
+        Row: Vital
+        Insert: Omit<Vital, 'created_at'> & { created_at?: string }
+        Update: Partial<Omit<Vital, 'id'>>
+      }
+      nursing_notes: {
+        Row: NursingNote
+        Insert: Omit<NursingNote, 'created_at'> & { created_at?: string }
+        Update: Partial<Omit<NursingNote, 'id'>>
+      }
+      prescriptions: {
+        Row: Prescription
+        Insert: Omit<Prescription, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<Prescription, 'id'>>
+      }
+      prescription_items: {
+        Row: PrescriptionItem
+        Insert: Omit<PrescriptionItem, 'created_at'> & { created_at?: string }
+        Update: Partial<Omit<PrescriptionItem, 'id'>>
+      }
+      medicines: {
+        Row: Medicine
+        Insert: Omit<Medicine, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<Medicine, 'id'>>
+      }
+      inventory_batches: {
+        Row: InventoryBatch
+        Insert: Omit<InventoryBatch, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<InventoryBatch, 'id'>>
+      }
+      stock_transactions: {
+        Row: StockTransaction
+        Insert: Omit<StockTransaction, 'created_at'> & { created_at?: string }
+        Update: Partial<Omit<StockTransaction, 'id'>>
+      }
+      lab_tests: {
+        Row: LabTest
+        Insert: Omit<LabTest, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<LabTest, 'id'>>
+      }
+      lab_orders: {
+        Row: LabOrder
+        Insert: Omit<LabOrder, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<LabOrder, 'id'>>
+      }
+      lab_results: {
+        Row: LabResult
+        Insert: Omit<LabResult, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<LabResult, 'id'>>
+      }
+      suppliers: {
+        Row: Supplier
+        Insert: Omit<Supplier, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<Supplier, 'id'>>
+      }
+      supplier_medicines: {
+        Row: SupplierMedicine
+        Insert: Omit<SupplierMedicine, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<SupplierMedicine, 'id'>>
+      }
+      emergency_requests: {
+        Row: EmergencyRequest
+        Insert: Omit<EmergencyRequest, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<EmergencyRequest, 'id'>>
+      }
+      emergency_request_events: {
+        Row: EmergencyRequestEvent
+        Insert: Omit<EmergencyRequestEvent, 'created_at'> & {
+          created_at?: string
+        }
+        Update: Partial<Omit<EmergencyRequestEvent, 'id'>>
+      }
+      invoices: {
+        Row: Invoice
+        Insert: Omit<Invoice, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<Invoice, 'id'>>
+      }
+      invoice_items: {
+        Row: InvoiceItem
+        Insert: Omit<InvoiceItem, 'created_at'> & { created_at?: string }
+        Update: Partial<Omit<InvoiceItem, 'id'>>
+      }
+      payments: {
+        Row: Payment
+        Insert: Omit<Payment, 'created_at'> & { created_at?: string }
+        Update: Partial<Omit<Payment, 'id'>>
+      }
+      notifications: {
+        Row: Notification
+        Insert: Omit<Notification, 'created_at'> & { created_at?: string }
+        Update: Partial<Omit<Notification, 'id'>>
+      }
+      audit_logs: {
+        Row: AuditLog
+        Insert: Omit<AuditLog, 'created_at'> & { created_at?: string }
+        Update: Partial<Omit<AuditLog, 'id'>>
+      }
+    }
+    Views: Record<string, never>
+    Functions: {
+      get_current_user_role: {
+        Args: Record<string, never>
+        Returns: UserRole
+      }
+      has_role: {
+        Args: { required_role: UserRole }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      user_role: UserRole
+      gender: Gender
+      appointment_status: AppointmentStatus
+      bed_status: BedStatus
+      admission_status: AdmissionStatus
+      encounter_type: EncounterType
+      encounter_status: EncounterStatus
+      prescription_status: PrescriptionStatus
+      stock_transaction_type: StockTransactionType
+      lab_order_status: LabOrderStatus
+      lab_result_status: LabResultStatus
+      emergency_request_status: EmergencyRequestStatus
+      invoice_status: InvoiceStatus
+      payment_method: PaymentMethod
+      notification_type: NotificationType
+    }
+  }
+}

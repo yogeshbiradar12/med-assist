@@ -1,0 +1,212 @@
+import type { UserRole } from '@/types/database'
+import {
+  Activity,
+  AlertCircle,
+  Bed,
+  ClipboardList,
+  CreditCard,
+  FileText,
+  FlaskConical,
+  Heart,
+  LayoutDashboard,
+  PackageSearch,
+  Pill,
+  Settings,
+  Shield,
+  Stethoscope,
+  Users,
+} from 'lucide-react'
+
+// ─── Role metadata ─────────────────────────────────────────────────────────────
+
+export const ROLE_META: Record<
+  UserRole,
+  {
+    label: string
+    description: string
+    color: string
+    bg: string
+    dashboardPath: string
+    emoji: string
+  }
+> = {
+  ADMIN: {
+    label: 'Administrator',
+    description: 'Full system access',
+    color: 'text-purple-700',
+    bg: 'bg-purple-100',
+    dashboardPath: '/dashboard/admin',
+    emoji: '🛡️',
+  },
+  DOCTOR: {
+    label: 'Doctor',
+    description: 'Clinical care',
+    color: 'text-[#0F766E]',
+    bg: 'bg-[#0F766E]/10',
+    dashboardPath: '/dashboard/doctor',
+    emoji: '🩺',
+  },
+  NURSE: {
+    label: 'Nurse',
+    description: 'Patient care',
+    color: 'text-sky-700',
+    bg: 'bg-sky-100',
+    dashboardPath: '/dashboard/nurse',
+    emoji: '💉',
+  },
+  RECEPTIONIST: {
+    label: 'Receptionist',
+    description: 'Patient registration',
+    color: 'text-orange-700',
+    bg: 'bg-orange-100',
+    dashboardPath: '/dashboard/receptionist',
+    emoji: '📋',
+  },
+  PHARMACIST: {
+    label: 'Pharmacist',
+    description: 'Pharmacy & inventory',
+    color: 'text-green-700',
+    bg: 'bg-green-100',
+    dashboardPath: '/dashboard/pharmacist',
+    emoji: '💊',
+  },
+  LAB_STAFF: {
+    label: 'Lab Staff',
+    description: 'Laboratory operations',
+    color: 'text-blue-700',
+    bg: 'bg-blue-100',
+    dashboardPath: '/dashboard/lab',
+    emoji: '🔬',
+  },
+  BILLING_STAFF: {
+    label: 'Billing Staff',
+    description: 'Invoices & payments',
+    color: 'text-yellow-700',
+    bg: 'bg-yellow-100',
+    dashboardPath: '/dashboard/billing',
+    emoji: '🧾',
+  },
+  PATIENT: {
+    label: 'Patient',
+    description: 'Personal health portal',
+    color: 'text-rose-700',
+    bg: 'bg-rose-100',
+    dashboardPath: '/dashboard/patient',
+    emoji: '🏥',
+  },
+}
+
+// ─── Navigation items per role ─────────────────────────────────────────────────
+
+export type NavItem = {
+  label: string
+  href: string
+  icon: React.ComponentType<{ className?: string }>
+  badge?: string
+  disabled?: boolean
+  comingSoon?: boolean
+}
+
+export const ROLE_NAV: Record<UserRole, NavItem[]> = {
+  ADMIN: [
+    { label: 'Overview', href: '/dashboard/admin', icon: LayoutDashboard },
+    { label: 'Staff Management', href: '/dashboard/admin/staff', icon: Users, comingSoon: true },
+    { label: 'Departments', href: '/dashboard/admin/departments', icon: Activity, comingSoon: true },
+    { label: 'Patients', href: '/dashboard/admin/patients', icon: Heart, comingSoon: true },
+    { label: 'Emergency Requests', href: '/dashboard/admin/emergency', icon: AlertCircle, comingSoon: true },
+    { label: 'Audit Logs', href: '/dashboard/admin/audit', icon: FileText, comingSoon: true },
+    { label: 'System Settings', href: '/dashboard/admin/settings', icon: Settings, comingSoon: true },
+  ],
+  DOCTOR: [
+    { label: 'Overview', href: '/dashboard/doctor', icon: LayoutDashboard },
+    { label: 'Appointments', href: '/dashboard/doctor/appointments', icon: ClipboardList, comingSoon: true },
+    { label: 'My Patients', href: '/dashboard/doctor/patients', icon: Heart, comingSoon: true },
+    { label: 'Encounters', href: '/dashboard/doctor/encounters', icon: Stethoscope, comingSoon: true },
+    { label: 'Prescriptions', href: '/dashboard/doctor/prescriptions', icon: Pill, comingSoon: true },
+    { label: 'Lab Orders', href: '/dashboard/doctor/lab', icon: FlaskConical, comingSoon: true },
+  ],
+  NURSE: [
+    { label: 'Overview', href: '/dashboard/nurse', icon: LayoutDashboard },
+    { label: 'Assigned Patients', href: '/dashboard/nurse/patients', icon: Heart, comingSoon: true },
+    { label: 'Ward & Beds', href: '/dashboard/nurse/wards', icon: Bed, comingSoon: true },
+    { label: 'Vitals', href: '/dashboard/nurse/vitals', icon: Activity, comingSoon: true },
+    { label: 'Nursing Notes', href: '/dashboard/nurse/notes', icon: ClipboardList, comingSoon: true },
+  ],
+  RECEPTIONIST: [
+    { label: 'Overview', href: '/dashboard/receptionist', icon: LayoutDashboard },
+    { label: 'Patient Registration', href: '/dashboard/receptionist/patients', icon: Users, comingSoon: true },
+    { label: 'Appointments', href: '/dashboard/receptionist/appointments', icon: ClipboardList, comingSoon: true },
+    { label: 'Admissions', href: '/dashboard/receptionist/admissions', icon: Bed, comingSoon: true },
+    { label: 'Bed Availability', href: '/dashboard/receptionist/beds', icon: Bed, comingSoon: true },
+  ],
+  PHARMACIST: [
+    { label: 'Overview', href: '/dashboard/pharmacist', icon: LayoutDashboard },
+    { label: 'Medicine Inventory', href: '/dashboard/pharmacist/inventory', icon: PackageSearch, comingSoon: true },
+    { label: 'Dispensing Queue', href: '/dashboard/pharmacist/dispensing', icon: Pill, comingSoon: true },
+    { label: 'Emergency Requests', href: '/dashboard/pharmacist/emergency', icon: AlertCircle, comingSoon: true },
+    { label: 'Suppliers', href: '/dashboard/pharmacist/suppliers', icon: Users, comingSoon: true },
+  ],
+  LAB_STAFF: [
+    { label: 'Overview', href: '/dashboard/lab', icon: LayoutDashboard },
+    { label: 'Pending Orders', href: '/dashboard/lab/orders', icon: ClipboardList, comingSoon: true },
+    { label: 'Enter Results', href: '/dashboard/lab/results', icon: FlaskConical, comingSoon: true },
+    { label: 'Completed Tests', href: '/dashboard/lab/completed', icon: Activity, comingSoon: true },
+  ],
+  BILLING_STAFF: [
+    { label: 'Overview', href: '/dashboard/billing', icon: LayoutDashboard },
+    { label: 'Invoices', href: '/dashboard/billing/invoices', icon: FileText, comingSoon: true },
+    { label: 'Pending Payments', href: '/dashboard/billing/pending', icon: CreditCard, comingSoon: true },
+    { label: 'Payment History', href: '/dashboard/billing/history', icon: Activity, comingSoon: true },
+  ],
+  PATIENT: [
+    { label: 'My Health', href: '/dashboard/patient', icon: LayoutDashboard },
+    { label: 'Appointments', href: '/dashboard/patient/appointments', icon: ClipboardList, comingSoon: true },
+    { label: 'Prescriptions', href: '/dashboard/patient/prescriptions', icon: Pill, comingSoon: true },
+    { label: 'Lab Results', href: '/dashboard/patient/lab', icon: FlaskConical, comingSoon: true },
+    { label: 'Invoices', href: '/dashboard/patient/invoices', icon: FileText, comingSoon: true },
+    { label: 'Notifications', href: '/dashboard/patient/notifications', icon: AlertCircle, comingSoon: true },
+  ],
+}
+
+// ─── Allowed roles per protected route prefix ──────────────────────────────────
+
+export const ROUTE_ROLE_MAP: Array<{ prefix: string; roles: UserRole[] }> = [
+  { prefix: '/dashboard/admin', roles: ['ADMIN'] },
+  { prefix: '/dashboard/doctor', roles: ['ADMIN', 'DOCTOR'] },
+  { prefix: '/dashboard/nurse', roles: ['ADMIN', 'NURSE'] },
+  { prefix: '/dashboard/receptionist', roles: ['ADMIN', 'RECEPTIONIST'] },
+  { prefix: '/dashboard/pharmacist', roles: ['ADMIN', 'PHARMACIST'] },
+  { prefix: '/dashboard/lab', roles: ['ADMIN', 'LAB_STAFF'] },
+  { prefix: '/dashboard/billing', roles: ['ADMIN', 'BILLING_STAFF'] },
+  { prefix: '/dashboard/patient', roles: ['ADMIN', 'PATIENT'] },
+]
+
+// ─── Permission sets (re-export of ROLE_GROUPS for convenience) ───────────────
+
+export const PERMISSIONS = {
+  canReadPatients: ['ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST', 'BILLING_STAFF'] as UserRole[],
+  canWritePatients: ['ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST'] as UserRole[],
+  canManageAppointments: ['ADMIN', 'RECEPTIONIST'] as UserRole[],
+  canWriteClinical: ['ADMIN', 'DOCTOR'] as UserRole[],
+  canDispense: ['ADMIN', 'PHARMACIST'] as UserRole[],
+  canRunLab: ['ADMIN', 'LAB_STAFF'] as UserRole[],
+  canManageBilling: ['ADMIN', 'BILLING_STAFF'] as UserRole[],
+  canViewEmergency: ['ADMIN', 'DOCTOR', 'NURSE', 'PHARMACIST'] as UserRole[],
+  isStaff: ['ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST', 'PHARMACIST', 'LAB_STAFF', 'BILLING_STAFF'] as UserRole[],
+}
+
+// ─── Helper: get dashboard path for a role ─────────────────────────────────────
+
+export function getDashboardPath(role: UserRole): string {
+  return ROLE_META[role].dashboardPath
+}
+
+// ─── Helper: get allowed roles for a route prefix ─────────────────────────────
+
+export function getAllowedRolesForPath(pathname: string): UserRole[] | null {
+  const match = ROUTE_ROLE_MAP.find((r) => pathname.startsWith(r.prefix))
+  return match?.roles ?? null
+}
+
+// ─── Shield icon re-export for convenience ────────────────────────────────────
+export { Shield }

@@ -1,36 +1,45 @@
 import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
 import type { Profile, UserRole } from '@/types/database'
+import { getAllowedRolesForPath, getDashboardPath } from '@/lib/rbac/config'// Re-export existing utilities
+export type { UserRole }
 
-type AuthenticatedUser = {
+export type AuthenticatedUser = {
   id: string
   email?: string
   profile: Profile
 }
 
 /**
- * Returns the authenticated user's profile including their role.
- * Returns null if unauthenticated.
+ * Returns the authenticated user with their DB profile.
+ * Reads the profile from the DATABASE (not JWT claims) — cannot be forged by the client.
  */
 export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
   const supabase = await createClient()
-  const { data: { user }, error } = await supabase.auth.getUser()
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser()
 
   if (error || !user) return null
 
-  const { data: profile } = await supabase
+  const { data: profileData } = await supabase
     .from('profiles')
     .select('*')
     .eq('id', user.id)
     .single()
 
+  const profile = profileData as Profile | null
+
   if (!profile) return null
+  if (!profile.is_active) return null
 
   return { id: user.id, email: user.email, profile }
 }
 
 /**
- * Returns the authenticated user's role.
- * Returns null if unauthenticated or profile not found.
+ * Returns the user's role from the DATABASE profile.
+ * Never trusts JWT claims or client-supplied values.
  */
 export async function getCurrentUserRole(): Promise<UserRole | null> {
   const user = await getCurrentUser()
@@ -38,7 +47,7 @@ export async function getCurrentUserRole(): Promise<UserRole | null> {
 }
 
 /**
- * Checks whether the current user has one of the allowed roles.
+ * Returns true if the current user has one of the allowed roles.
  */
 export async function hasRole(allowedRoles: UserRole[]): Promise<boolean> {
   const role = await getCurrentUserRole()
@@ -48,23 +57,48 @@ export async function hasRole(allowedRoles: UserRole[]): Promise<boolean> {
 
 /**
  * Throws if the current user does not have one of the allowed roles.
- * Use in Server Actions and Route Handlers.
+ * Use in Server Actions and Route Handlers only.
  */
-export async function requireRole(allowedRoles: UserRole[]): Promise<void> {
-  const allowed = await hasRole(allowedRoles)
-  if (!allowed) {
+export async function requireRole(allowedRoles: UserRole[]): Promise<AuthenticatedUser> {
+  const user = await getCurrentUser()
+  if (!user) {
+    throw new Error('Unauthorized: authentication required')
+  }
+  if (!allowedRoles.includes(user.profile.role)) {
     throw new Error('Unauthorized: insufficient role permissions')
   }
+  return user
 }
 
 /**
  * Throws if the current user is not authenticated.
  */
-export async function requireAuth() {
+export async function requireAuth(): Promise<AuthenticatedUser> {
   const user = await getCurrentUser()
   if (!user) {
     throw new Error('Unauthorized: authentication required')
   }
+  return user
+}
+
+/**
+ * Server Component guard: redirects to login if unauthenticated,
+ * or to access-denied if the role is not allowed for this path.
+ * Returns the authenticated user on success.
+ */
+export async function requirePageAuth(pathname: string): Promise<AuthenticatedUser> {
+  const user = await getCurrentUser()
+
+  if (!user) {
+    redirect('/auth/login')
+  }
+
+  const allowedRoles = getAllowedRolesForPath(pathname)
+  if (allowedRoles && !allowedRoles.includes(user.profile.role)) {
+    // Redirect to the user's own dashboard instead of a generic 403
+    redirect(getDashboardPath(user.profile.role))
+  }
+
   return user
 }
 

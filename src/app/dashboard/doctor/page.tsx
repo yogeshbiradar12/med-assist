@@ -1,7 +1,7 @@
 import { requirePageAuth } from '@/lib/auth/authorization'
 import { createClient } from '@/lib/supabase/server'
 import { StatCard, ComingSoonCard } from '@/components/dashboard/shell'
-import { CalendarDays, Heart, Stethoscope, Pill, FlaskConical } from 'lucide-react'
+import { CalendarDays,  Stethoscope, Pill, FlaskConical } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Doctor Dashboard' }

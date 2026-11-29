@@ -1,7 +1,17 @@
+
+import 'server-only'
+
 import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
+import { redirect, notFound } from 'next/navigation'
 import type { Profile, UserRole } from '@/types/database'
-import { getAllowedRolesForPath, getDashboardPath } from '@/lib/rbac/config'// Re-export existing utilities
+import {
+  getAllowedRolesForPath,
+  getDashboardPath,
+  isUserRole,
+} from '@/lib/rbac/config'
+
+// ─── Authentication Types ──────────────────────
+
 export type { UserRole }
 
 export type AuthenticatedUser = {
@@ -10,105 +20,200 @@ export type AuthenticatedUser = {
   profile: Profile
 }
 
+// ─── Current Authenticated User ─────────────────
+
 /**
- * Returns the authenticated user with their DB profile.
- * Reads the profile from the DATABASE (not JWT claims) — cannot be forged by the client.
+ * Retrieve the authenticated user and validate
+ * their database profile, role and account status.
  */
-export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
+export async function getCurrentUser():
+  Promise<AuthenticatedUser | null> {
   const supabase = await createClient()
+
   const {
     data: { user },
     error,
   } = await supabase.auth.getUser()
 
-  if (error || !user) return null
+  if (error || !user) {
+    return null
+  }
 
-  const { data: profileData } = await supabase
+  const {
+    data: profileData,
+    error: profileError,
+  } = await supabase
     .from('profiles')
     .select('*')
     .eq('id', user.id)
     .single()
 
-  const profile = profileData as Profile | null
+  if (profileError || !profileData) {
+    return null
+  }
 
-  if (!profile) return null
-  if (!profile.is_active) return null
+  const profile = profileData as Profile
 
-  return { id: user.id, email: user.email, profile }
+  if (profile.is_active !== true) {
+    return null
+  }
+
+  if (!isUserRole(profile.role)) {
+    return null
+  }
+
+  return {
+    id: user.id,
+    email: user.email,
+    profile,
+  }
 }
 
+// ─── Current User Role ──────────────────────────
+
 /**
- * Returns the user's role from the DATABASE profile.
- * Never trusts JWT claims or client-supplied values.
+ * Return the validated role of the current user.
  */
-export async function getCurrentUserRole(): Promise<UserRole | null> {
+export async function getCurrentUserRole():
+  Promise<UserRole | null> {
   const user = await getCurrentUser()
-  return user?.profile?.role ?? null
+
+  return user?.profile.role ?? null
 }
 
+// ─── Role Permission Check ─────────────────────
+
 /**
- * Returns true if the current user has one of the allowed roles.
+ * Check whether the current user has one of
+ * the specified allowed roles.
  */
-export async function hasRole(allowedRoles: UserRole[]): Promise<boolean> {
+export async function hasRole(
+  allowedRoles: UserRole[]
+): Promise<boolean> {
   const role = await getCurrentUserRole()
-  if (!role) return false
+
+  if (!role) {
+    return false
+  }
+
   return allowedRoles.includes(role)
 }
 
+// ─── Required Role Authorization ────────────────
+
 /**
- * Throws if the current user does not have one of the allowed roles.
- * Use in Server Actions and Route Handlers only.
+ * Enforce role permissions for server-side
+ * operations and protected data access.
  */
-export async function requireRole(allowedRoles: UserRole[]): Promise<AuthenticatedUser> {
+export async function requireRole(
+  allowedRoles: UserRole[]
+): Promise<AuthenticatedUser> {
   const user = await getCurrentUser()
+
   if (!user) {
-    throw new Error('Unauthorized: authentication required')
+    throw new Error(
+      'Unauthorized: authentication required'
+    )
   }
+
   if (!allowedRoles.includes(user.profile.role)) {
-    throw new Error('Unauthorized: insufficient role permissions')
+    throw new Error(
+      'Unauthorized: insufficient role permissions'
+    )
   }
+
   return user
 }
 
+// ─── Required Authentication ───────────────────
+
 /**
- * Throws if the current user is not authenticated.
+ * Require a valid authenticated and active user.
  */
-export async function requireAuth(): Promise<AuthenticatedUser> {
+export async function requireAuth():
+  Promise<AuthenticatedUser> {
   const user = await getCurrentUser()
+
   if (!user) {
-    throw new Error('Unauthorized: authentication required')
+    throw new Error(
+      'Unauthorized: authentication required'
+    )
   }
+
   return user
 }
 
+// ─── Protected Page Authorization ───────────────
+
 /**
- * Server Component guard: redirects to login if unauthenticated,
- * or to access-denied if the role is not allowed for this path.
- * Returns the authenticated user on success.
+ * Protect dashboard pages using server-side RBAC.
+ *
+ * Unauthenticated users are redirected to login.
+ * Unknown protected routes are denied by default.
+ * Users with insufficient permissions are
+ * redirected to their own dashboard.
  */
-export async function requirePageAuth(pathname: string): Promise<AuthenticatedUser> {
+export async function requirePageAuth(
+  pathname: string
+): Promise<AuthenticatedUser> {
   const user = await getCurrentUser()
 
   if (!user) {
     redirect('/auth/login')
   }
 
-  const allowedRoles = getAllowedRolesForPath(pathname)
-  if (allowedRoles && !allowedRoles.includes(user.profile.role)) {
-    // Redirect to the user's own dashboard instead of a generic 403
+  const allowedRoles =
+    getAllowedRolesForPath(pathname)
+
+  // Deny unknown protected routes.
+  if (!allowedRoles) {
+    notFound()
+  }
+
+  // Prevent unauthorized role access.
+  if (!allowedRoles.includes(user.profile.role)) {
     redirect(getDashboardPath(user.profile.role))
   }
 
   return user
 }
 
-// ─── Role predicates ─────────────────────────────────────────────────────────
+// ─── Reusable Role Groups ───────────────────────
 
 export const ROLE_GROUPS = {
-  CLINICAL: ['DOCTOR', 'NURSE'] as UserRole[],
-  ADMINISTRATIVE: ['ADMIN', 'RECEPTIONIST'] as UserRole[],
-  ALL_STAFF: ['ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST', 'PHARMACIST', 'LAB_STAFF', 'BILLING_STAFF'] as UserRole[],
-  PHARMACY: ['ADMIN', 'PHARMACIST'] as UserRole[],
-  LABORATORY: ['ADMIN', 'LAB_STAFF', 'DOCTOR'] as UserRole[],
-  BILLING: ['ADMIN', 'BILLING_STAFF'] as UserRole[],
+  CLINICAL: [
+    'DOCTOR',
+    'NURSE',
+  ] as UserRole[],
+
+  ADMINISTRATIVE: [
+    'ADMIN',
+    'RECEPTIONIST',
+  ] as UserRole[],
+
+  ALL_STAFF: [
+    'ADMIN',
+    'DOCTOR',
+    'NURSE',
+    'RECEPTIONIST',
+    'PHARMACIST',
+    'LAB_STAFF',
+    'BILLING_STAFF',
+  ] as UserRole[],
+
+  PHARMACY: [
+    'ADMIN',
+    'PHARMACIST',
+  ] as UserRole[],
+
+  LABORATORY: [
+    'ADMIN',
+    'LAB_STAFF',
+    'DOCTOR',
+  ] as UserRole[],
+
+  BILLING: [
+    'ADMIN',
+    'BILLING_STAFF',
+  ] as UserRole[],
 }

@@ -2,8 +2,7 @@ import { requirePageAuth } from '@/lib/auth/authorization'
 import { createClient } from '@/lib/supabase/server'
 import { StatCard, ComingSoonCard } from '@/components/dashboard/shell'
 import {
-  Users, Building2, AlertCircle, FileText,
-  Activity, Heart, Shield
+  Users, Building2, AlertCircle,  Heart, Shield
 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'

@@ -39,6 +39,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -53,32 +54,44 @@
   --color-brand-emergency: #DC2626;
 }
 
+/* =========================================
+   MED ASSIST — Light Theme
+   ========================================= */
+
 :root {
-  /* MED ASSIST light theme — healthcare-optimised palette */
-  --background: oklch(0.985 0.002 200);       /* #F8FAFC */
-  --foreground: oklch(0.11 0.025 260);         /* #0F172A */
+  --background: oklch(0.985 0.002 200);
+  --foreground: oklch(0.11 0.025 260);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.11 0.025 260);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.11 0.025 260);
-  --primary: oklch(0.46 0.12 180);             /* #0F766E teal */
+
+  --primary: oklch(0.46 0.12 180);
   --primary-foreground: oklch(0.98 0.004 180);
-  --secondary: oklch(0.56 0.17 220);           /* #0EA5E9 sky */
+
+  --secondary: oklch(0.56 0.17 220);
   --secondary-foreground: oklch(0.98 0.004 220);
+
   --muted: oklch(0.96 0.003 200);
   --muted-foreground: oklch(0.5 0.02 220);
+
   --accent: oklch(0.94 0.02 180);
   --accent-foreground: oklch(0.46 0.12 180);
-  --destructive: oklch(0.52 0.22 25);          /* #DC2626 emergency red */
+
+  --destructive: oklch(0.52 0.22 25);
   --border: oklch(0.9 0.005 200);
   --input: oklch(0.9 0.005 200);
   --ring: oklch(0.46 0.12 180);
+
   --chart-1: oklch(0.46 0.12 180);
   --chart-2: oklch(0.56 0.17 220);
   --chart-3: oklch(0.52 0.22 25);
   --chart-4: oklch(0.65 0.14 150);
   --chart-5: oklch(0.72 0.11 60);
-  --radius: 0.5rem;
+
+  /* Softer component corners */
+  --radius: 0.75rem;
+
   --sidebar: oklch(0.11 0.025 260);
   --sidebar-foreground: oklch(0.93 0.01 200);
   --sidebar-primary: oklch(0.56 0.17 220);
@@ -89,6 +102,10 @@
   --sidebar-ring: oklch(0.46 0.12 180);
 }
 
+/* =========================================
+   MED ASSIST — Dark Theme
+   ========================================= */
+
 .dark {
   --background: oklch(0.11 0.025 260);
   --foreground: oklch(0.96 0.005 200);
@@ -96,23 +113,30 @@
   --card-foreground: oklch(0.96 0.005 200);
   --popover: oklch(0.15 0.025 260);
   --popover-foreground: oklch(0.96 0.005 200);
+
   --primary: oklch(0.56 0.14 180);
   --primary-foreground: oklch(0.11 0.025 260);
+
   --secondary: oklch(0.62 0.17 220);
   --secondary-foreground: oklch(0.11 0.025 260);
+
   --muted: oklch(0.19 0.025 260);
   --muted-foreground: oklch(0.65 0.015 220);
+
   --accent: oklch(0.22 0.04 180);
   --accent-foreground: oklch(0.72 0.14 180);
+
   --destructive: oklch(0.60 0.22 25);
   --border: oklch(0.25 0.025 240);
   --input: oklch(0.25 0.025 240);
   --ring: oklch(0.56 0.14 180);
+
   --chart-1: oklch(0.56 0.14 180);
   --chart-2: oklch(0.62 0.17 220);
   --chart-3: oklch(0.60 0.22 25);
   --chart-4: oklch(0.70 0.14 150);
   --chart-5: oklch(0.76 0.11 60);
+
   --sidebar: oklch(0.09 0.02 260);
   --sidebar-foreground: oklch(0.93 0.01 200);
   --sidebar-primary: oklch(0.62 0.17 220);
@@ -123,26 +147,346 @@
   --sidebar-ring: oklch(0.56 0.14 180);
 }
 
+/* =========================================
+   Global Base Styles
+   ========================================= */
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
+
   html {
     @apply font-sans;
   }
+
+  body {
+    @apply bg-background text-foreground;
+
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  button[aria-disabled="true"],
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: #0f766e;
+    color: #ffffff;
+  }
 }
 
-/* MED ASSIST utilities */
+/* =========================================
+   MED ASSIST Brand Utilities
+   ========================================= */
+
 @layer utilities {
-  .text-brand-primary { color: var(--color-brand-primary); }
-  .text-brand-secondary { color: var(--color-brand-secondary); }
-  .text-brand-emergency { color: var(--color-brand-emergency); }
-  .bg-brand-primary { background-color: var(--color-brand-primary); }
-  .bg-brand-secondary { background-color: var(--color-brand-secondary); }
-  .bg-brand-emergency { background-color: var(--color-brand-emergency); }
-  .border-brand-primary { border-color: var(--color-brand-primary); }
-  .ring-brand-emergency { --tw-ring-color: var(--color-brand-emergency); }
+  .text-brand-primary {
+    color: var(--color-brand-primary);
+  }
+
+  .text-brand-secondary {
+    color: var(--color-brand-secondary);
+  }
+
+  .text-brand-emergency {
+    color: var(--color-brand-emergency);
+  }
+
+  .bg-brand-primary {
+    background-color: var(--color-brand-primary);
+  }
+
+  .bg-brand-secondary {
+    background-color: var(--color-brand-secondary);
+  }
+
+  .bg-brand-emergency {
+    background-color: var(--color-brand-emergency);
+  }
+
+  .border-brand-primary {
+    border-color: var(--color-brand-primary);
+  }
+
+  .ring-brand-emergency {
+    --tw-ring-color: var(--color-brand-emergency);
+  }
+}
+
+/* =========================================
+   Premium UI Components
+   ========================================= */
+
+@layer utilities {
+  /* Dashboard cards */
+
+  .premium-card {
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--card);
+    color: var(--card-foreground);
+
+    box-shadow:
+      0 2px 6px rgb(15 23 42 / 0.04),
+      0 8px 24px rgb(15 23 42 / 0.04);
+
+    transition:
+      transform 200ms ease,
+      box-shadow 200ms ease,
+      border-color 200ms ease;
+  }
+
+  /* Primary buttons */
+
+  .premium-button {
+    border-radius: 0.75rem;
+
+    background: linear-gradient(
+      135deg,
+      #0f766e,
+      #115e59
+    );
+
+    color: #ffffff;
+    font-weight: 600;
+
+    box-shadow:
+      0 3px 8px rgb(15 118 110 / 0.20);
+
+    transition:
+      transform 150ms ease,
+      box-shadow 150ms ease,
+      filter 150ms ease;
+  }
+
+  /* Secondary buttons */
+
+  .premium-button-outline {
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--card);
+    color: var(--card-foreground);
+    font-weight: 500;
+
+    box-shadow:
+      0 2px 4px rgb(15 23 42 / 0.04);
+
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      transform 150ms ease;
+  }
+
+  /* Emergency buttons */
+
+  .premium-button-emergency {
+    border-radius: 0.75rem;
+
+    background: linear-gradient(
+      135deg,
+      #dc2626,
+      #b91c1c
+    );
+
+    color: #ffffff;
+    font-weight: 600;
+
+    box-shadow:
+      0 3px 8px rgb(220 38 38 / 0.18);
+
+    transition:
+      transform 150ms ease,
+      box-shadow 150ms ease,
+      filter 150ms ease;
+  }
+
+  /* Hover effects for devices with a mouse */
+
+  @media (hover: hover) {
+    .premium-card:hover {
+      transform: translateY(-3px);
+      border-color: rgb(15 118 110 / 0.25);
+
+      box-shadow:
+        0 8px 20px rgb(15 23 42 / 0.07),
+        0 16px 32px rgb(15 23 42 / 0.05);
+    }
+
+    .premium-button:hover:not(:disabled):not([aria-disabled="true"]) {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+
+      box-shadow:
+        0 6px 16px rgb(15 118 110 / 0.25);
+    }
+
+    .premium-button-outline:hover:not(:disabled):not([aria-disabled="true"]) {
+      background: var(--accent);
+      border-color: var(--ring);
+      transform: translateY(-1px);
+    }
+
+    .premium-button-emergency:hover:not(:disabled):not([aria-disabled="true"]) {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+
+      box-shadow:
+        0 6px 16px rgb(220 38 38 / 0.25);
+    }
+  }
+
+  /* Button press animation */
+
+  .premium-button:active:not(:disabled):not([aria-disabled="true"]),
+  .premium-button-outline:active:not(:disabled):not([aria-disabled="true"]),
+  .premium-button-emergency:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.98);
+  }
+
+  /* Disabled button states */
+
+  .premium-button:disabled,
+  .premium-button[aria-disabled="true"],
+  .premium-button-outline:disabled,
+  .premium-button-outline[aria-disabled="true"],
+  .premium-button-emergency:disabled,
+  .premium-button-emergency[aria-disabled="true"] {
+    opacity: 0.5;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* Enhanced input fields */
+
+  .premium-input {
+    border-radius: 0.75rem;
+
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .premium-input:focus {
+    border-color: var(--ring);
+
+    box-shadow:
+      0 0 0 3px rgb(15 118 110 / 0.12);
+  }
+
+  /* Keyboard accessibility */
+
+  .premium-button:focus-visible,
+  .premium-button-outline:focus-visible,
+  .premium-button-emergency:focus-visible,
+  .premium-input:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  /* Rounded icon containers */
+
+  .premium-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 2.75rem;
+    height: 2.75rem;
+
+    border-radius: 0.875rem;
+    flex-shrink: 0;
+  }
+
+  /* Smooth interactive elements */
+
+  .smooth-interaction {
+    transition:
+      background-color 150ms ease,
+      color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      transform 150ms ease;
+  }
+
+  /* Subtle entrance animation */
+
+  .animate-enter {
+    animation: med-assist-enter 300ms ease-out both;
+  }
+}
+
+/* =========================================
+   Animation Keyframes
+   ========================================= */
+
+@keyframes med-assist-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================
+   Dark Mode Component Enhancements
+   ========================================= */
+
+.dark .premium-card {
+  box-shadow:
+    0 4px 16px rgb(0 0 0 / 0.20);
+}
+
+@media (hover: hover) {
+  .dark .premium-card:hover {
+    border-color: rgb(45 212 191 / 0.25);
+
+    box-shadow:
+      0 8px 24px rgb(0 0 0 / 0.30);
+  }
+}
+
+.dark .premium-button-outline {
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 0.15);
+}
+
+/* =========================================
+   Accessibility — Reduced Motion
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .premium-card,
+  .premium-button,
+  .premium-button-outline,
+  .premium-button-emergency,
+  .premium-input,
+  .smooth-interaction,
+  .animate-enter {
+    animation: none;
+    transition: none;
+  }
+
+  .premium-card:hover,
+  .premium-button:hover,
+  .premium-button:active,
+  .premium-button-outline:hover,
+  .premium-button-outline:active,
+  .premium-button-emergency:hover,
+  .premium-button-emergency:active {
+    transform: none;
+  }
 }

@@ -19,13 +19,13 @@ function SidebarNavItem({
 }) {
   const pathname = usePathname()
   const Icon = item.icon
-  const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
+  const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(`${item.href}/`))
 
   if (item.disabled || item.comingSoon) {
     return (
       <li>
         <span
-          className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/40 cursor-not-allowed ${
+          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/50 cursor-not-allowed ${
             collapsed ? 'justify-center' : ''
           }`}
           title={collapsed ? item.label : undefined}
@@ -50,14 +50,16 @@ function SidebarNavItem({
     <li>
       <Link
         href={item.href}
-        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium smooth-interaction focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 ${
           collapsed ? 'justify-center' : ''
         } ${
           isActive
-            ? 'bg-white/15 text-white'
+            ? 'bg-teal-700 text-white shadow-sm ring-1 ring-inset ring-white/10'
             : 'text-white/70 hover:bg-white/10 hover:text-white'
         }`}
         title={collapsed ? item.label : undefined}
+        aria-label={collapsed ? item.label : undefined}
+        aria-current={pathname === item.href ? "page" : undefined}
       >
         <Icon className="h-4 w-4 shrink-0" />
         {!collapsed && <span>{item.label}</span>}
@@ -76,14 +78,12 @@ function SidebarNavItem({
 function Sidebar({
   role,
   navItems,
-  userEmail,
   userName,
   collapsed,
   onCollapse,
 }: {
   role: UserRole
   navItems: NavItem[]
-  userEmail?: string
   userName: string
   collapsed: boolean
   onCollapse: (v: boolean) => void
@@ -92,25 +92,25 @@ function Sidebar({
 
   return (
     <aside
-      className={`hidden md:flex flex-col bg-[#0F172A] transition-all duration-200 ${
+      className={`hidden md:flex flex-col bg-[#0F172A] transition-[width] duration-200 motion-reduce:transition-none ${
         collapsed ? 'w-16' : 'w-64'
       } min-h-screen flex-shrink-0`}
     >
       {/* Logo */}
       <div className={`flex items-center border-b border-white/10 h-16 ${collapsed ? 'justify-center px-2' : 'px-5 gap-2'}`}>
-        <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#0F766E] shrink-0">
+        <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-teal-600 to-teal-800 shadow-sm shrink-0">
           <Heart className="h-4 w-4 text-white" strokeWidth={2.5} />
         </div>
         {!collapsed && (
           <span className="text-base font-bold text-white">
-            MED<span className="text-[#0F766E]">ASSIST</span>
+            MED<span className="text-teal-300">ASSIST</span>
           </span>
         )}
       </div>
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto py-4 px-2">
-        <ul className="space-y-0.5">
+        <ul className="space-y-1">
           {navItems.map((item) => (
             <SidebarNavItem key={item.href} item={item} collapsed={collapsed} />
           ))}
@@ -120,7 +120,7 @@ function Sidebar({
       {/* Role badge */}
       {!collapsed && (
         <div className="px-3 py-2">
-          <div className="rounded-lg bg-white/5 border border-white/10 px-3 py-2.5">
+          <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-3 shadow-sm">
             <div className="flex items-center gap-2">
               <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${meta.bg} ${meta.color}`}>
                 {meta.emoji}
@@ -138,7 +138,8 @@ function Sidebar({
       <div className="border-t border-white/10 p-2">
         <button
           onClick={() => onCollapse(!collapsed)}
-          className="w-full flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm text-white/50 hover:text-white hover:bg-white/10 transition-colors"
+          className="w-full flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm text-white/60 hover:text-white hover:bg-white/10 smooth-interaction focus-visible:outline-2 focus-visible:outline-teal-300"
+          aria-expanded={!collapsed}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {collapsed ? <ChevronRight className="h-4 w-4" /> : <><ChevronLeft className="h-4 w-4" /><span className="text-xs">Collapse</span></>}
@@ -170,35 +171,35 @@ function MobileDrawer({
     <>
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-black/60 md:hidden"
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
           onClick={onClose}
           aria-hidden
         />
       )}
       <div
-        className={`fixed inset-y-0 left-0 z-50 w-72 bg-[#0F172A] flex flex-col md:hidden transition-transform duration-200 ${
-          open ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] shadow-xl bg-[#0F172A] flex flex-col md:hidden transition-transform duration-200 motion-reduce:transition-none ${
+          open ? 'translate-x-0' : '-translate-x-full invisible'
         }`}
       >
         <div className="flex items-center justify-between px-5 h-16 border-b border-white/10">
           <div className="flex items-center gap-2">
             <Heart className="h-5 w-5 text-[#0F766E]" strokeWidth={2.5} />
-            <span className="font-bold text-white">MED<span className="text-[#0F766E]">ASSIST</span></span>
+            <span className="font-bold text-white">MED<span className="text-teal-300">ASSIST</span></span>
           </div>
-          <button onClick={onClose} className="text-white/60 hover:text-white">
+          <button type="button" onClick={onClose} aria-label="Close menu" className="rounded-xl p-2 text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-teal-300">
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <nav className="flex-1 overflow-y-auto py-4 px-2">
-          <ul className="space-y-0.5">
+          <ul className="space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon
-              const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href))
+              const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(`${item.href}/`))
               if (item.comingSoon || item.disabled) {
                 return (
                   <li key={item.href}>
-                    <span className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/40 cursor-not-allowed">
+                    <span className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/50 cursor-not-allowed">
                       <Icon className="h-4 w-4" />
                       <span className="flex-1">{item.label}</span>
                       <span className="text-[9px] font-semibold bg-white/10 text-white/50 px-1.5 py-0.5 rounded">Soon</span>
@@ -211,8 +212,9 @@ function MobileDrawer({
                   <Link
                     href={item.href}
                     onClick={onClose}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                      isActive ? 'bg-white/15 text-white' : 'text-white/70 hover:bg-white/10 hover:text-white'
+                    aria-current={pathname === item.href ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium smooth-interaction focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 ${
+                      isActive ? 'bg-teal-700 text-white shadow-sm ring-1 ring-inset ring-white/10' : 'text-white/70 hover:bg-white/10 hover:text-white'
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -225,7 +227,7 @@ function MobileDrawer({
         </nav>
 
         <div className="px-3 pb-4">
-          <div className="rounded-lg bg-white/5 border border-white/10 px-3 py-2.5 mb-2">
+          <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-3 shadow-sm mb-2">
             <div className="flex items-center gap-2">
               <span className="text-lg">{meta.emoji}</span>
               <div>
@@ -249,7 +251,7 @@ function Breadcrumb({ role }: { role: UserRole }) {
 
   return (
     <nav className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="Breadcrumb">
-      <span className="text-[#0F172A] font-medium">{meta.label}</span>
+      <span className="text-foreground font-medium">{meta.label}</span>
       {segments.slice(1).map((seg, i) => (
         <span key={i} className="flex items-center gap-1.5">
           <ChevronRight className="h-3 w-3" />
@@ -265,7 +267,6 @@ function Breadcrumb({ role }: { role: UserRole }) {
 export function DashboardShell({
   role,
   userName,
-  userEmail,
   children,
 }: {
   role: UserRole
@@ -279,12 +280,11 @@ export function DashboardShell({
   const navItems = ROLE_NAV[role]
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC]">
+    <div className="flex min-h-screen bg-background">
       {/* Desktop sidebar */}
       <Sidebar
         role={role}
         navItems={navItems}
-        userEmail={userEmail}
         userName={userName}
         collapsed={collapsed}
         onCollapse={setCollapsed}
@@ -302,13 +302,14 @@ export function DashboardShell({
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Header */}
-        <header className="sticky top-0 z-30 bg-white border-b border-border h-16 flex items-center justify-between px-4 md:px-6">
+        <header className="sticky top-0 z-30 bg-card/95 backdrop-blur-sm shadow-sm border-b border-border h-16 flex items-center justify-between px-4 md:px-6">
           <div className="flex items-center gap-3">
             {/* Mobile menu button */}
             <button
-              className="md:hidden text-muted-foreground hover:text-[#0F172A] transition-colors"
+              className="md:hidden rounded-xl p-2 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open menu"
+              aria-expanded={drawerOpen}
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -318,8 +319,9 @@ export function DashboardShell({
           <div className="flex items-center gap-2">
             {/* Notifications placeholder */}
             <button
-              className="relative p-2 rounded-lg text-muted-foreground hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
-              aria-label="Notifications"
+              className="relative p-2.5 rounded-xl text-muted-foreground opacity-60 cursor-not-allowed"
+              disabled
+              aria-label="Notifications (coming soon)"
               title="Notifications — coming soon"
             >
               <Bell className="h-5 w-5" />
@@ -327,17 +329,17 @@ export function DashboardShell({
 
             {/* User menu */}
             <div className="flex items-center gap-2 pl-2 border-l border-border">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${meta.bg} ${meta.color}`}>
+              <div className={`w-9 h-9 rounded-xl ring-1 ring-border shadow-sm flex items-center justify-center text-sm font-semibold ${meta.bg} ${meta.color}`}>
                 {userName.charAt(0).toUpperCase()}
               </div>
               <div className="hidden sm:block text-left">
-                <p className="text-xs font-semibold text-[#0F172A] leading-none">{userName}</p>
+                <p className="text-xs font-semibold text-foreground leading-none">{userName}</p>
                 <p className={`text-[10px] font-medium mt-0.5 ${meta.color}`}>{meta.label}</p>
               </div>
               <form action={logoutAction}>
                 <button
                   type="submit"
-                  className="ml-1 p-2 rounded-lg text-muted-foreground hover:text-[#DC2626] hover:bg-red-50 transition-colors"
+                  className="ml-1 p-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring text-muted-foreground hover:text-[#DC2626] hover:bg-red-500/10 smooth-interaction"
                   aria-label="Sign out"
                   title="Sign out"
                 >

@@ -1,6 +1,9 @@
 import Link from 'next/link'
 import {
   Activity,
+  ArrowRight,
+  CreditCard,
+  Pill,
   AlertCircle,
   Bed,
   ClipboardList,
@@ -82,21 +85,21 @@ const features = [
     icon: Shield,
     title: 'Role-Based Security',
     description:
-      'Eight staff roles with row-level security ensuring users only access authorised data.',
+      'Eight user roles with row-level security designed to restrict access to authorised data.',
     color: 'text-[#0EA5E9]',
     bg: 'bg-[#0EA5E9]/10',
   },
 ]
 
 const roles = [
-  { label: 'Admin', emoji: '🛡️' },
-  { label: 'Doctor', emoji: '🩺' },
-  { label: 'Nurse', emoji: '💉' },
-  { label: 'Receptionist', emoji: '📋' },
-  { label: 'Pharmacist', emoji: '💊' },
-  { label: 'Lab Staff', emoji: '🔬' },
-  { label: 'Billing Staff', emoji: '🧾' },
-  { label: 'Patient', emoji: '🏥' },
+  { label: 'Administrator', slug: 'admin', icon: Shield, description: 'Staff management and hospital oversight.' },
+  { label: 'Doctor', slug: 'doctor', icon: Stethoscope, description: 'Appointments, clinical encounters and prescriptions.' },
+  { label: 'Nurse', slug: 'nurse', icon: Activity, description: 'Assigned patients, vitals and ward care.' },
+  { label: 'Receptionist', slug: 'receptionist', icon: ClipboardList, description: 'Patient registration, appointments and admissions.' },
+  { label: 'Pharmacist', slug: 'pharmacist', icon: Pill, description: 'Medicine inventory, dispensing and emergency requests.' },
+  { label: 'Lab Staff', slug: 'lab', icon: FlaskConical, description: 'Laboratory orders, tests and results.' },
+  { label: 'Billing Staff', slug: 'billing', icon: CreditCard, description: 'Invoices, payments and billing records.' },
+  { label: 'Patient', slug: 'patient', icon: Heart, description: 'Personal appointments, prescriptions and health records.' },
 ]
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -104,11 +107,11 @@ export default function HomePage() {
   return (
     <div className="flex flex-col min-h-screen">
       {/* ── Nav ── */}
-      <header className="sticky top-0 z-50 border-b border-border bg-white/90 backdrop-blur-sm">
+      <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-md shadow-sm">
         <div className="mx-auto max-w-7xl px-6 flex h-16 items-center justify-between">
           <div className="flex items-center gap-2">
             <Heart className="h-6 w-6 text-[#0F766E]" strokeWidth={2.5} />
-            <span className="text-xl font-bold tracking-tight text-[#0F172A]">
+            <span className="text-xl font-bold tracking-tight text-foreground">
               MED<span className="text-[#0F766E]">ASSIST</span>
             </span>
           </div>
@@ -119,16 +122,16 @@ export default function HomePage() {
           </nav>
           <div className="flex items-center gap-3">
             <Link
-              href="/auth/login"
+              href="#roles"
               className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               Sign in
             </Link>
             <Link
               href="/auth/register"
-              className="rounded-md bg-[#0F766E] px-4 py-2 text-sm font-medium text-white hover:bg-[#0F766E]/90 transition-colors"
+              className="premium-button px-4 py-2 text-sm"
             >
-              Get Started
+              Patient Sign Up
             </Link>
           </div>
         </div>
@@ -136,14 +139,15 @@ export default function HomePage() {
 
       <main className="flex-1">
         {/* ── Hero ── */}
-        <section className="relative overflow-hidden bg-[#F8FAFC] border-b border-border">
-          <div className="mx-auto max-w-7xl px-6 py-20 md:py-28">
+        <section className="relative overflow-hidden bg-background border-b border-border">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(15,118,110,0.12),transparent_55%)]" />
+          <div className="relative mx-auto max-w-7xl px-6 py-20 md:py-28">
             <div className="max-w-3xl">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0F766E]/30 bg-[#0F766E]/10 px-3 py-1 text-xs font-semibold text-[#0F766E] mb-6">
                 <Zap className="h-3 w-3" />
-                Academic MVP — Phase 1
+                Academic MVP — Phase 2
               </span>
-              <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-[#0F172A] leading-tight mb-6">
+              <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground leading-tight mb-6">
                 Hospital Process Automation &amp;{' '}
                 <span className="text-[#0F766E]">Emergency Medicine Finder</span>
               </h1>
@@ -154,15 +158,15 @@ export default function HomePage() {
               </p>
               <div className="flex flex-col sm:flex-row gap-3">
                 <Link
-                  href="/auth/register"
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-[#0F766E] px-6 py-3 text-sm font-semibold text-white hover:bg-[#0F766E]/90 transition-colors"
+                  href="#roles"
+                  className="inline-flex items-center justify-center gap-2 premium-button px-6 py-3 text-sm"
                 >
                   <Heart className="h-4 w-4" />
-                  Request Access
+                  Choose Your Portal
                 </Link>
                 <a
                   href="#features"
-                  className="inline-flex items-center justify-center rounded-md border border-border bg-white px-6 py-3 text-sm font-semibold text-[#0F172A] hover:bg-muted transition-colors"
+                  className="inline-flex items-center justify-center premium-button-outline px-6 py-3 text-sm"
                 >
                   Explore Features
                 </a>
@@ -171,16 +175,16 @@ export default function HomePage() {
           </div>
 
           {/* Decorative stat strip */}
-          <div className="border-t border-border bg-white">
+          <div className="relative border-t border-border bg-card">
             <div className="mx-auto max-w-7xl px-6 py-6 grid grid-cols-2 md:grid-cols-4 gap-6">
               {[
                 { label: 'Database Tables', value: '29' },
-                { label: 'Staff Roles', value: '8' },
+                { label: 'User Roles', value: '8' },
                 { label: 'RLS Policies', value: '50+' },
-                { label: 'DB Migrations', value: '11' },
+                { label: 'DB Migrations', value: '14' },
               ].map((s) => (
-                <div key={s.label} className="text-center">
-                  <div className="text-2xl font-bold text-[#0F766E]">{s.value}</div>
+                <div key={s.label} className="rounded-xl bg-muted/40 p-3 text-center">
+                  <div className="text-3xl font-bold tracking-tight tabular-nums text-primary">{s.value}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">{s.label}</div>
                 </div>
               ))}
@@ -188,16 +192,50 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* ── Role portals ── */}
+        <section id="roles" className="scroll-mt-20 py-16 md:py-20 bg-card border-y border-border">
+          <div className="mx-auto max-w-7xl px-6">
+            <div className="mb-10">
+              <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">Choose Your Portal</h2>
+              <p className="text-muted-foreground max-w-2xl">
+                Select your hospital role to access your dedicated workspace. Staff accounts must be provisioned by an administrator.
+              </p>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {roles.map((role) => {
+                const Icon = role.icon
+                return (
+                  <div key={role.slug} className="premium-card flex flex-col p-5">
+                    <div className="premium-icon mb-4 self-start bg-[#0F766E]/10 shadow-sm">
+                      <Icon className="h-6 w-6 text-[#0F766E]" />
+                    </div>
+                    <h3 className="font-semibold text-lg text-foreground mb-2">{role.label} Portal</h3>
+                    <p className="text-sm text-muted-foreground mb-5 flex-1">{role.description}</p>
+                    <Link href={`/auth/login?role=${role.slug}`} className="inline-flex items-center justify-center gap-2 premium-button px-3 py-2.5 text-sm">
+                      {role.label} Login <ArrowRight className="h-4 w-4" />
+                    </Link>
+                    {role.slug === 'patient' ? (
+                      <Link href="/auth/register" className="mt-3 text-center text-sm font-medium text-[#0F766E] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4">Create patient account</Link>
+                    ) : (
+                      <p className="mt-3 text-center text-xs text-muted-foreground">Contact hospital administration for access</p>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
         {/* ── Features ── */}
-        <section id="features" className="py-16 md:py-20 bg-[#F8FAFC]">
+        <section id="features" className="scroll-mt-20 py-16 md:py-20 bg-background">
           <div className="mx-auto max-w-7xl px-6">
             <div className="mb-12">
-              <h2 className="text-2xl md:text-3xl font-bold text-[#0F172A] mb-3">
+              <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
                 Core Modules
               </h2>
               <p className="text-muted-foreground max-w-2xl">
-                Every module is backed by versioned PostgreSQL migrations, row-level
-                security and strongly-typed TypeScript interfaces.
+                Planned hospital modules backed by a PostgreSQL schema, row-level
+                security and TypeScript interfaces.
               </p>
             </div>
 
@@ -207,12 +245,13 @@ export default function HomePage() {
                 return (
                   <div
                     key={f.title}
-                    className="rounded-xl border border-border bg-white p-6 hover:shadow-sm transition-shadow"
+                    className="premium-card relative overflow-hidden p-6"
                   >
-                    <div className={`inline-flex items-center justify-center rounded-lg p-2.5 mb-4 ${f.bg}`}>
-                      <Icon className={`h-5 w-5 ${f.color}`} />
+                    <div aria-hidden="true" className={`pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full opacity-40 ${f.bg}`} />
+                    <div className={`premium-icon relative mb-4 shadow-sm ${f.bg}`}>
+                      <Icon className={`h-6 w-6 ${f.color}`} />
                     </div>
-                    <h3 className="font-semibold text-[#0F172A] mb-2">{f.title}</h3>
+                    <h3 className="text-base font-semibold text-card-foreground mb-2">{f.title}</h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       {f.description}
                     </p>
@@ -223,37 +262,11 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* ── Roles ── */}
-        <section id="roles" className="py-16 md:py-20 bg-white border-y border-border">
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="mb-12">
-              <h2 className="text-2xl md:text-3xl font-bold text-[#0F172A] mb-3">
-                Role-Based Access Control
-              </h2>
-              <p className="text-muted-foreground max-w-2xl">
-                Eight distinct roles with least-privilege row-level security.
-                Users cannot escalate their own permissions.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              {roles.map((r) => (
-                <span
-                  key={r.label}
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-[#F8FAFC] px-4 py-2 text-sm font-medium text-[#0F172A]"
-                >
-                  <span>{r.emoji}</span>
-                  {r.label}
-                </span>
-              ))}
-            </div>
-          </div>
-        </section>
-
         {/* ── Tech Stack ── */}
-        <section id="stack" className="py-16 md:py-20 bg-[#F8FAFC]">
+        <section id="stack" className="scroll-mt-20 py-16 md:py-20 bg-background">
           <div className="mx-auto max-w-7xl px-6">
             <div className="mb-12">
-              <h2 className="text-2xl md:text-3xl font-bold text-[#0F172A] mb-3">
+              <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
                 Technology Stack
               </h2>
               <p className="text-muted-foreground max-w-2xl">
@@ -273,9 +286,9 @@ export default function HomePage() {
               ].map((t) => (
                 <div
                   key={t.name}
-                  className={`rounded-lg border-2 ${t.color} bg-white p-4`}
+                  className={`premium-card border-2 ${t.color} p-4`}
                 >
-                  <div className="font-semibold text-[#0F172A] text-sm">{t.name}</div>
+                  <div className="font-semibold text-foreground text-sm">{t.name}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">{t.role}</div>
                 </div>
               ))}
@@ -284,7 +297,7 @@ export default function HomePage() {
         </section>
 
         {/* ── Emergency CTA banner ── */}
-        <section className="bg-[#DC2626] py-10">
+        <section className="bg-gradient-to-r from-[#B91C1C] to-[#DC2626] py-10">
           <div className="mx-auto max-w-7xl px-6 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="text-white">
               <div className="flex items-center gap-2 mb-1">
@@ -292,12 +305,12 @@ export default function HomePage() {
                 <span className="font-bold text-lg">Emergency Medicine Finder</span>
               </div>
               <p className="text-white/80 text-sm">
-                Source critical drugs from verified suppliers with real-time priority tracking.
+                Planned critical medicine sourcing with supplier confirmation and priority tracking.
               </p>
             </div>
             <Link
               href="/emergency"
-              className="shrink-0 inline-flex items-center gap-2 rounded-md border-2 border-white bg-transparent px-6 py-2.5 text-sm font-semibold text-white hover:bg-white hover:text-[#DC2626] transition-colors"
+              className="shrink-0 inline-flex items-center gap-2 rounded-xl border-2 border-white bg-transparent px-6 py-2.5 text-sm font-semibold text-white hover:bg-white hover:text-[#DC2626] transition-colors"
             >
               <Zap className="h-4 w-4" />
               View Emergency Module
@@ -307,11 +320,11 @@ export default function HomePage() {
       </main>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-border bg-white py-8">
+      <footer className="relative border-t border-border bg-card py-8">
         <div className="mx-auto max-w-7xl px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Heart className="h-4 w-4 text-[#0F766E]" />
-            <span className="text-sm font-semibold text-[#0F172A]">MEDASSIST</span>
+            <span className="text-sm font-semibold text-foreground">MEDASSIST</span>
           </div>
           <p className="text-xs text-muted-foreground text-center">
             Academic MVP — Hospital Process Automation &amp; Emergency Medicine Finder.

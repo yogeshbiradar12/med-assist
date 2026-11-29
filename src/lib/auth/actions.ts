@@ -1,56 +1,109 @@
+
 'use server'
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { loginSchema, registerSchema } from '@/lib/validations'
-import { getDashboardPath } from '@/lib/rbac/config'
-import type { Profile, UserRole } from '@/types/database'
+import {
+  loginSchema,
+  registerSchema,
+} from '@/lib/validations'
+import {
+  getDashboardPath,
+  isUserRole,
+} from '@/lib/rbac/config'
+import type { Profile } from '@/types/database'
 
-// ─── Types ─────────────────────────────────────────────────────────────────────
+// ─── Action Result ─────────────────────────────
 
 export type ActionResult = {
   error?: string
   success?: boolean
 }
 
-// ─── Login ────────────────────────────────────────────────────────────────────
+// ─── Role-Specific Login ───────────────────────
 
-export async function loginAction(formData: FormData): Promise<ActionResult> {
+export async function loginAction(
+  formData: FormData
+): Promise<ActionResult> {
   const raw = {
     email: formData.get('email'),
     password: formData.get('password'),
   }
 
+  // Validate the selected portal.
+  // This value is not used to grant permissions.
+
+  const expectedRole = formData.get('expected_role')
+
+  if (
+    expectedRole !== null &&
+    !isUserRole(expectedRole)
+  ) {
+    return {
+      error: 'Invalid login portal.',
+    }
+  }
+
   const parsed = loginSchema.safeParse(raw)
+
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input' }
+    return {
+      error:
+        parsed.error.issues[0]?.message ??
+        'Invalid input',
+    }
   }
 
   const supabase = await createClient()
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
-    password: parsed.data.password,
-  })
+  const { data, error } =
+    await supabase.auth.signInWithPassword({
+      email: parsed.data.email,
+      password: parsed.data.password,
+    })
+
+  // Handle authentication errors.
 
   if (error) {
-    // Map Supabase auth errors to user-friendly messages
-    if (error.message.includes('Invalid login credentials')) {
-      return { error: 'Incorrect email or password.' }
+    if (
+      error.code === 'invalid_credentials' ||
+      error.message.includes(
+        'Invalid login credentials'
+      )
+    ) {
+      return {
+        error: 'Incorrect email or password.',
+      }
     }
-    if (error.message.includes('Email not confirmed')) {
-      return { error: 'Please confirm your email address before signing in.' }
+
+    if (
+      error.code === 'email_not_confirmed' ||
+      error.message.includes('Email not confirmed')
+    ) {
+      return {
+        error:
+          'Please confirm your email address before signing in.',
+      }
     }
-    return { error: 'Sign in failed. Please try again.' }
+
+    return {
+      error: 'Sign in failed. Please try again.',
+    }
   }
 
   if (!data.user) {
-    return { error: 'Sign in failed. Please try again.' }
+    return {
+      error: 'Sign in failed. Please try again.',
+    }
   }
 
-  // Fetch profile to get role for redirect — read from server-side only
-  const { data: profile } = await supabase
+  // Retrieve the actual role from the database.
+
+  const {
+    data: profile,
+    error: profileError,
+  } = await supabase
     .from('profiles')
     .select('*')
     .eq('id', data.user.id)
@@ -58,24 +111,93 @@ export async function loginAction(formData: FormData): Promise<ActionResult> {
 
   const typedProfile = profile as Profile | null
 
-  if (!typedProfile) {
-    // Profile missing — log out and return error to avoid redirect loop
-    await supabase.auth.signOut()
-    return { error: 'Account profile not found. Please contact support.' }
+  // Reject invalid or missing profiles.
+
+  if (
+    profileError ||
+    !typedProfile ||
+    !isUserRole(typedProfile.role)
+  ) {
+    const { error: signOutError } =
+      await supabase.auth.signOut({
+        scope: 'local',
+      })
+
+    if (signOutError) {
+      console.error(
+        'Authentication cleanup failed.'
+      )
+    }
+
+    return {
+      error:
+        'Unable to verify your account. Please contact support.',
+    }
   }
 
-  if (!typedProfile.is_active) {
-    await supabase.auth.signOut()
-    return { error: 'Your account has been deactivated. Please contact support.' }
+  // Reject inactive accounts.
+
+  if (typedProfile.is_active !== true) {
+    const { error: signOutError } =
+      await supabase.auth.signOut({
+        scope: 'local',
+      })
+
+    if (signOutError) {
+      console.error(
+        'Authentication cleanup failed.'
+      )
+    }
+
+    return {
+      error:
+        'Your account has been deactivated. Please contact support.',
+    }
   }
+
+  // Enforce selected portal role.
+
+  if (
+    expectedRole !== null &&
+    expectedRole !== typedProfile.role
+  ) {
+    const { error: signOutError } =
+      await supabase.auth.signOut({
+        scope: 'local',
+      })
+
+    if (signOutError) {
+      console.error(
+        'Portal mismatch session cleanup failed.'
+      )
+
+      return {
+        error:
+          'Unable to complete sign in safely. Please sign out and try again.',
+      }
+    }
+
+    revalidatePath('/', 'layout')
+
+    return {
+      error:
+        'This account is not authorized for the selected portal. Please choose your assigned role.',
+    }
+  }
+
+  // Redirect using the trusted database role,
+  // never the submitted portal role.
 
   revalidatePath('/', 'layout')
-  redirect(getDashboardPath(typedProfile.role as UserRole))
+
+  redirect(getDashboardPath(typedProfile.role))
 }
 
-// ─── Register (Patient only) ───────────────────────────────────────────────────
+// ─── Patient Registration ──────────────────────
 
-export async function registerAction(formData: FormData): Promise<ActionResult> {
+export async function registerAction(
+  formData: FormData
+): Promise<ActionResult> {
   const raw = {
     email: formData.get('email'),
     password: formData.get('password'),
@@ -84,52 +206,87 @@ export async function registerAction(formData: FormData): Promise<ActionResult> 
   }
 
   const parsed = registerSchema.safeParse(raw)
+
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? 'Invalid input' }
+    return {
+      error:
+        parsed.error.issues[0]?.message ??
+        'Invalid input',
+    }
   }
 
   const supabase = await createClient()
 
-  // Sign up — role is NEVER passed in metadata; handle_new_user() always assigns PATIENT
-  const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    options: {
-      data: {
-        full_name: parsed.data.full_name,
-        // phone stored in metadata for profile trigger — no role field
-        phone: parsed.data.phone ?? null,
+  // Public registration does not accept staff roles.
+  // The database trigger assigns PATIENT.
+
+  const { data, error } =
+    await supabase.auth.signUp({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      options: {
+        data: {
+          full_name: parsed.data.full_name,
+          phone: parsed.data.phone ?? null,
+        },
       },
-    },
-  })
+    })
 
   if (error) {
-    if (error.message.includes('User already registered')) {
-      return { error: 'An account with this email already exists.' }
+    // Reduce registered-email disclosure.
+
+    if (
+      error.code === 'user_already_exists' ||
+      error.message.includes(
+        'User already registered'
+      )
+    ) {
+      return {
+        success: true,
+      }
     }
-    return { error: 'Registration failed. Please try again.' }
+
+    return {
+      error:
+        'Registration failed. Please try again.',
+    }
   }
 
   if (!data.user) {
-    return { error: 'Registration failed. Please try again.' }
+    return {
+      error:
+        'Registration failed. Please try again.',
+    }
   }
 
-  // If email confirmation is disabled in Supabase, the user is auto-confirmed
-  // and we can redirect directly to patient dashboard.
-  // If email confirmation is required, show success message.
   if (data.session) {
     revalidatePath('/', 'layout')
+
     redirect('/dashboard/patient')
   }
 
-  return { success: true }
+  return {
+    success: true,
+  }
 }
 
-// ─── Logout ───────────────────────────────────────────────────────────────────
+// ─── Logout ────────────────────────────────────
 
-export async function logoutAction(): Promise<void> {
+export async function logoutAction():
+  Promise<void> {
   const supabase = await createClient()
-  await supabase.auth.signOut()
+
+  const { error } = await supabase.auth.signOut()
+
+  if (error) {
+    console.error('Sign out failed.')
+
+    throw new Error(
+      'Unable to sign out. Please try again.'
+    )
+  }
+
   revalidatePath('/', 'layout')
+
   redirect('/auth/login')
 }

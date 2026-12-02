@@ -160,6 +160,16 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       icon: Settings,
       comingSoon: true,
     },
+    {
+  label: 'Staff Invitations',
+  href: '/dashboard/admin/invitations',
+  icon: Users,
+},
+{
+  label: 'Hospital Workspaces',
+  href: '/dashboard/admin/workspaces',
+  icon: LayoutDashboard,
+},
   ],
 
   DOCTOR: [
@@ -372,6 +382,11 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       icon: FlaskConical,
       comingSoon: true,
     },
+    {
+  label: 'Activate Staff Account',
+  href: '/dashboard/patient/activate-staff',
+  icon: Shield,
+},
     {
       label: 'Invoices',
       href: '/dashboard/patient/invoices',

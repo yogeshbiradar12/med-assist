@@ -60,7 +60,7 @@ export type NotificationType = 'INFO' | 'WARNING' | 'ALERT' | 'SUCCESS'
 
 // ─── Database Row Types ───────────────────────────────────────────────────────
 
-export interface Profile {
+export type Profile = {
   id: string
   full_name: string
   avatar_url: string | null
@@ -71,7 +71,7 @@ export interface Profile {
   updated_at: string
 }
 
-export interface StaffProfile {
+export type StaffProfile = {
   id: string
   user_id: string
   department_id: string | null
@@ -84,7 +84,7 @@ export interface StaffProfile {
   updated_at: string
 }
 
-export interface Patient {
+export type Patient = {
   id: string
   user_id: string | null
   mrn: string
@@ -102,7 +102,7 @@ export interface Patient {
   updated_at: string
 }
 
-export interface Department {
+export type Department = {
   id: string
   name: string
   code: string
@@ -115,7 +115,7 @@ export interface Department {
   updated_at: string
 }
 
-export interface DoctorSchedule {
+export type DoctorSchedule = {
   id: string
   doctor_id: string
   department_id: string
@@ -129,7 +129,7 @@ export interface DoctorSchedule {
   updated_at: string
 }
 
-export interface Appointment {
+export type Appointment = {
   id: string
   patient_id: string
   doctor_id: string
@@ -144,7 +144,7 @@ export interface Appointment {
   updated_at: string
 }
 
-export interface Ward {
+export type Ward = {
   id: string
   name: string
   department_id: string
@@ -156,7 +156,7 @@ export interface Ward {
   updated_at: string
 }
 
-export interface Bed {
+export type Bed = {
   id: string
   ward_id: string
   bed_number: string
@@ -166,7 +166,7 @@ export interface Bed {
   updated_at: string
 }
 
-export interface Admission {
+export type Admission = {
   id: string
   patient_id: string
   bed_id: string
@@ -182,7 +182,7 @@ export interface Admission {
   updated_at: string
 }
 
-export interface Encounter {
+export type Encounter = {
   id: string
   patient_id: string
   doctor_id: string
@@ -199,7 +199,7 @@ export interface Encounter {
   updated_at: string
 }
 
-export interface Vital {
+export type Vital = {
   id: string
   encounter_id: string
   patient_id: string
@@ -217,7 +217,7 @@ export interface Vital {
   created_at: string
 }
 
-export interface NursingNote {
+export type NursingNote = {
   id: string
   encounter_id: string
   patient_id: string
@@ -227,7 +227,7 @@ export interface NursingNote {
   created_at: string
 }
 
-export interface Prescription {
+export type Prescription = {
   id: string
   encounter_id: string
   patient_id: string
@@ -240,7 +240,7 @@ export interface Prescription {
   updated_at: string
 }
 
-export interface PrescriptionItem {
+export type PrescriptionItem = {
   id: string
   prescription_id: string
   medicine_id: string
@@ -252,7 +252,7 @@ export interface PrescriptionItem {
   created_at: string
 }
 
-export interface Medicine {
+export type Medicine = {
   id: string
   name: string
   generic_name: string | null
@@ -267,7 +267,7 @@ export interface Medicine {
   updated_at: string
 }
 
-export interface InventoryBatch {
+export type InventoryBatch = {
   id: string
   medicine_id: string
   batch_number: string
@@ -282,7 +282,7 @@ export interface InventoryBatch {
   updated_at: string
 }
 
-export interface StockTransaction {
+export type StockTransaction = {
   id: string
   medicine_id: string
   batch_id: string | null
@@ -296,7 +296,7 @@ export interface StockTransaction {
   created_at: string
 }
 
-export interface LabTest {
+export type LabTest = {
   id: string
   name: string
   code: string
@@ -311,7 +311,7 @@ export interface LabTest {
   updated_at: string
 }
 
-export interface LabOrder {
+export type LabOrder = {
   id: string
   encounter_id: string
   patient_id: string
@@ -323,7 +323,7 @@ export interface LabOrder {
   updated_at: string
 }
 
-export interface LabResult {
+export type LabResult = {
   id: string
   lab_order_id: string
   lab_test_id: string
@@ -338,7 +338,7 @@ export interface LabResult {
   updated_at: string
 }
 
-export interface Supplier {
+export type Supplier = {
   id: string
   name: string
   contact_person: string | null
@@ -351,7 +351,7 @@ export interface Supplier {
   updated_at: string
 }
 
-export interface SupplierMedicine {
+export type SupplierMedicine = {
   id: string
   supplier_id: string
   medicine_id: string
@@ -362,7 +362,7 @@ export interface SupplierMedicine {
   updated_at: string
 }
 
-export interface EmergencyRequest {
+export type EmergencyRequest = {
   id: string
   requested_by: string
   medicine_id: string
@@ -376,7 +376,7 @@ export interface EmergencyRequest {
   updated_at: string
 }
 
-export interface EmergencyRequestEvent {
+export type EmergencyRequestEvent = {
   id: string
   request_id: string
   supplier_id: string | null
@@ -387,7 +387,7 @@ export interface EmergencyRequestEvent {
   created_at: string
 }
 
-export interface Invoice {
+export type Invoice = {
   id: string
   patient_id: string
   encounter_id: string | null
@@ -404,7 +404,7 @@ export interface Invoice {
   updated_at: string
 }
 
-export interface InvoiceItem {
+export type InvoiceItem = {
   id: string
   invoice_id: string
   description: string
@@ -416,7 +416,7 @@ export interface InvoiceItem {
   created_at: string
 }
 
-export interface Payment {
+export type Payment = {
   id: string
   invoice_id: string
   amount: number
@@ -428,7 +428,7 @@ export interface Payment {
   created_at: string
 }
 
-export interface Notification {
+export type Notification = {
   id: string
   user_id: string
   title: string
@@ -440,7 +440,7 @@ export interface Notification {
   created_at: string
 }
 
-export interface AuditLog {
+export type AuditLog = {
   id: string
   user_id: string | null
   action: string
@@ -453,9 +453,33 @@ export interface AuditLog {
   created_at: string
 }
 
+export type StaffRole = Exclude<UserRole, 'ADMIN' | 'PATIENT'>
+
+export type StaffInvitation = {
+  id: string
+  email: string
+  role: StaffRole
+  token_hash: string
+  created_by: string | null
+  created_at: string
+  expires_at: string
+  used_at: string | null
+  used_by: string | null
+  revoked_at: string | null
+}
+
+export type StaffInvitationSummary = Pick<StaffInvitation,
+  'id' | 'email' | 'role' | 'created_at' | 'expires_at' | 'used_at' | 'revoked_at'>
+
+export type CreatedStaffInvitation = {
+  invitation_id: string
+  invitation_code: string
+  expires_at: string
+}
+
 // ─── Database Schema ───────────────────────────────────────────────────────────
 
-export interface Database {
+export type Database = {
   public: {
     Tables: {
       profiles: {
@@ -465,6 +489,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<Profile, 'id'>>
+        Relationships: []
       }
       staff_profiles: {
         Row: StaffProfile
@@ -473,6 +498,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<StaffProfile, 'id'>>
+        Relationships: []
       }
       patients: {
         Row: Patient
@@ -481,6 +507,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<Patient, 'id'>>
+        Relationships: []
       }
       departments: {
         Row: Department
@@ -489,6 +516,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<Department, 'id'>>
+        Relationships: []
       }
       doctor_schedules: {
         Row: DoctorSchedule
@@ -497,6 +525,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<DoctorSchedule, 'id'>>
+        Relationships: []
       }
       appointments: {
         Row: Appointment
@@ -505,6 +534,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<Appointment, 'id'>>
+        Relationships: []
       }
       wards: {
         Row: Ward
@@ -513,6 +543,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<Ward, 'id'>>
+        Relationships: []
       }
       beds: {
         Row: Bed
@@ -521,6 +552,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<Bed, 'id'>>
+        Relationships: []
       }
       admissions: {
         Row: Admission
@@ -529,6 +561,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<Admission, 'id'>>
+        Relationships: []
       }
       encounters: {
         Row: Encounter
@@ -537,16 +570,19 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<Encounter, 'id'>>
+        Relationships: []
       }
       vitals: {
         Row: Vital
         Insert: Omit<Vital, 'created_at'> & { created_at?: string }
         Update: Partial<Omit<Vital, 'id'>>
+        Relationships: []
       }
       nursing_notes: {
         Row: NursingNote
         Insert: Omit<NursingNote, 'created_at'> & { created_at?: string }
         Update: Partial<Omit<NursingNote, 'id'>>
+        Relationships: []
       }
       prescriptions: {
         Row: Prescription
@@ -555,11 +591,13 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<Prescription, 'id'>>
+        Relationships: []
       }
       prescription_items: {
         Row: PrescriptionItem
         Insert: Omit<PrescriptionItem, 'created_at'> & { created_at?: string }
         Update: Partial<Omit<PrescriptionItem, 'id'>>
+        Relationships: []
       }
       medicines: {
         Row: Medicine
@@ -568,6 +606,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<Medicine, 'id'>>
+        Relationships: []
       }
       inventory_batches: {
         Row: InventoryBatch
@@ -576,11 +615,13 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<InventoryBatch, 'id'>>
+        Relationships: []
       }
       stock_transactions: {
         Row: StockTransaction
         Insert: Omit<StockTransaction, 'created_at'> & { created_at?: string }
         Update: Partial<Omit<StockTransaction, 'id'>>
+        Relationships: []
       }
       lab_tests: {
         Row: LabTest
@@ -589,6 +630,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<LabTest, 'id'>>
+        Relationships: []
       }
       lab_orders: {
         Row: LabOrder
@@ -597,6 +639,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<LabOrder, 'id'>>
+        Relationships: []
       }
       lab_results: {
         Row: LabResult
@@ -605,6 +648,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<LabResult, 'id'>>
+        Relationships: []
       }
       suppliers: {
         Row: Supplier
@@ -613,6 +657,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<Supplier, 'id'>>
+        Relationships: []
       }
       supplier_medicines: {
         Row: SupplierMedicine
@@ -621,6 +666,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<SupplierMedicine, 'id'>>
+        Relationships: []
       }
       emergency_requests: {
         Row: EmergencyRequest
@@ -629,6 +675,7 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<EmergencyRequest, 'id'>>
+        Relationships: []
       }
       emergency_request_events: {
         Row: EmergencyRequestEvent
@@ -636,6 +683,7 @@ export interface Database {
           created_at?: string
         }
         Update: Partial<Omit<EmergencyRequestEvent, 'id'>>
+        Relationships: []
       }
       invoices: {
         Row: Invoice
@@ -644,33 +692,82 @@ export interface Database {
           updated_at?: string
         }
         Update: Partial<Omit<Invoice, 'id'>>
+        Relationships: []
       }
       invoice_items: {
         Row: InvoiceItem
         Insert: Omit<InvoiceItem, 'created_at'> & { created_at?: string }
         Update: Partial<Omit<InvoiceItem, 'id'>>
+        Relationships: []
       }
       payments: {
         Row: Payment
         Insert: Omit<Payment, 'created_at'> & { created_at?: string }
         Update: Partial<Omit<Payment, 'id'>>
+        Relationships: []
       }
       notifications: {
         Row: Notification
         Insert: Omit<Notification, 'created_at'> & { created_at?: string }
         Update: Partial<Omit<Notification, 'id'>>
+        Relationships: []
+      }
+      staff_invitations: {
+        Row: StaffInvitation
+        Insert: {
+          id?: string
+          email: string
+          role: StaffRole
+          token_hash: string
+          created_by?: string | null
+          created_at?: string
+          expires_at: string
+          used_at?: string | null
+          used_by?: string | null
+          revoked_at?: string | null
+        }
+        Update: Partial<StaffInvitation>
+        Relationships: [
+          { foreignKeyName: 'staff_invitations_created_by_fkey'; columns: ['created_by']; isOneToOne: false; referencedRelation: 'profiles'; referencedColumns: ['id'] },
+          { foreignKeyName: 'staff_invitations_used_by_fkey'; columns: ['used_by']; isOneToOne: false; referencedRelation: 'profiles'; referencedColumns: ['id'] },
+        ]
       }
       audit_logs: {
         Row: AuditLog
         Insert: Omit<AuditLog, 'created_at'> & { created_at?: string }
         Update: Partial<Omit<AuditLog, 'id'>>
+        Relationships: []
       }
     }
     Views: Record<string, never>
     Functions: {
+      create_staff_invitation: {
+        Args: { p_email: string; p_role: StaffRole }
+        Returns: CreatedStaffInvitation[]
+      }
+      list_staff_invitations: {
+        Args: Record<string, never>
+        Returns: StaffInvitationSummary[]
+      }
+      redeem_staff_invitation: {
+        Args: { p_code: string }
+        Returns: StaffRole
+      }
+      revoke_staff_invitation: {
+        Args: { p_invitation_id: string }
+        Returns: boolean
+      }
+      is_staff: {
+        Args: Record<string, never>
+        Returns: boolean
+      }
+      health_check: {
+        Args: Record<string, never>
+        Returns: boolean
+      }
       get_current_user_role: {
         Args: Record<string, never>
-        Returns: UserRole
+        Returns: UserRole | null
       }
       has_role: {
         Args: { required_role: UserRole }

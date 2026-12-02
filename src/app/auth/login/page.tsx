@@ -310,21 +310,42 @@ function LoginForm() {
           </p>
         )}
 
-        {/* Staff onboarding */}
+       {/* Staff onboarding */}
 
-        {selectedRole && !isPatient && (
-          <div className="mt-6 border-t border-border pt-5 text-center">
-            <p className="text-sm font-medium text-[#0F172A]">
-              New hospital employee?
-            </p>
+{selectedRole &&
+  !isPatient &&
+  selectedRole !== 'ADMIN' && (
+    <div className="mt-6 border-t border-border pt-5 text-center">
+      <p className="text-sm font-medium text-[#0F172A]">
+        New hospital employee?
+      </p>
 
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Contact your hospital administrator
-              to create and activate your staff
-              account.
-            </p>
-          </div>
-        )}
+      <Link
+        href="/auth/staff-register"
+        className="mt-2 inline-block text-sm font-medium text-[#0F766E] hover:underline"
+      >
+        Register with invitation
+      </Link>
+
+      <div className="mt-3">
+        <Link
+          href="/auth/login"
+          className="text-xs text-muted-foreground hover:underline"
+        >
+          Already registered? Sign in to activate
+        </Link>
+      </div>
+    </div>
+)}
+
+{selectedRole === 'ADMIN' && (
+  <div className="mt-6 border-t border-border pt-5 text-center">
+    <p className="text-xs text-muted-foreground">
+      Administrator accounts are securely provisioned.
+      Public administrator registration is unavailable.
+    </p>
+  </div>
+)}
 
         {/* Security notice */}
 

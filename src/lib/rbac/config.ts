@@ -453,10 +453,8 @@ export const PERMISSIONS = {
     'BILLING_STAFF',
   ] as UserRole[],
 
-  canWritePatients: [
+   canWritePatients: [
     'ADMIN',
-    'DOCTOR',
-    'NURSE',
     'RECEPTIONIST',
   ] as UserRole[],
 

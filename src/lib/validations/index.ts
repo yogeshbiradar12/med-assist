@@ -20,17 +20,76 @@ export type RegisterInput = z.infer<typeof registerSchema>
 // ─── Patient ─────────────────────────────────────────────────────────────────
 
 export const patientSchema = z.object({
-  full_name: z.string().min(2).max(100),
-  date_of_birth: z.string().date('Invalid date'),
+  full_name: z.string()
+    .trim()
+    .min(2, 'Full name must contain at least 2 characters')
+    .max(100, 'Full name cannot exceed 100 characters'),
+
+  date_of_birth: z.string()
+    .date('Invalid date of birth')
+    .refine(
+      (value) => {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Kolkata',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).formatToParts(new Date())
+
+        const year = parts.find(p => p.type === 'year')?.value
+        const month = parts.find(p => p.type === 'month')?.value
+        const day = parts.find(p => p.type === 'day')?.value
+
+        return value <= `${year}-${month}-${day}`
+      },
+      'Date of birth cannot be in the future'
+    ),
+
   gender: z.enum(['MALE', 'FEMALE', 'OTHER']),
-  blood_group: z.enum(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']).optional(),
-  phone: z.string().min(7).max(20),
-  email: z.string().email().optional().or(z.literal('')),
-  address: z.string().max(500).optional(),
-  emergency_contact_name: z.string().max(100).optional(),
-  emergency_contact_phone: z.string().max(20).optional(),
-  allergies: z.string().max(500).optional(),
-})
+
+  blood_group: z.enum([
+    'A+', 'A-', 'B+', 'B-',
+    'AB+', 'AB-', 'O+', 'O-',
+  ]).optional().or(z.literal('')),
+
+  phone: z.string()
+    .trim()
+    .regex(
+      /^\+?[0-9]{10,15}$/,
+      'Enter a valid phone number'
+    ),
+
+  email: z.string()
+    .trim()
+    .max(254)
+    .email('Invalid email address')
+    .optional()
+    .or(z.literal('')),
+
+  address: z.string()
+    .trim()
+    .max(1000)
+    .optional(),
+
+  emergency_contact_name: z.string()
+    .trim()
+    .max(100)
+    .optional(),
+
+  emergency_contact_phone: z.string()
+    .trim()
+    .regex(
+      /^\+?[0-9]{10,15}$/,
+      'Enter a valid emergency contact number'
+    )
+    .optional()
+    .or(z.literal('')),
+
+  allergies: z.string()
+    .trim()
+    .max(2000)
+    .optional(),
+}).strict()
 
 export type PatientInput = z.infer<typeof patientSchema>
 

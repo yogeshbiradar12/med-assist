@@ -741,6 +741,24 @@ export type Database = {
     }
     Views: Record<string, never>
     Functions: {
+      register_patient: {
+        Args: {
+          p_full_name: string
+          p_date_of_birth: string
+          p_gender: Gender
+          p_phone: string
+          p_blood_group?: string | null
+          p_email?: string | null
+          p_address?: string | null
+          p_emergency_contact_name?: string | null
+          p_emergency_contact_phone?: string | null
+          p_allergies?: string | null
+        }
+        Returns: {
+          patient_id: string
+          patient_mrn: string
+        }[]
+      }
       create_staff_invitation: {
         Args: { p_email: string; p_role: StaffRole }
         Returns: CreatedStaffInvitation[]

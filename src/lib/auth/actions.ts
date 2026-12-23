@@ -289,4 +289,110 @@ export async function logoutAction():
   revalidatePath('/', 'layout')
 
   redirect('/auth/login')
+}// ─── Email OTP Verification ──────────────────────
+
+export async function verifyEmailOtpAction(
+  formData: FormData
+): Promise<ActionResult> {
+  const email = String(
+    formData.get('email') ?? ''
+  ).trim().toLowerCase()
+
+  const token = String(
+    formData.get('otp') ?? ''
+  ).trim()
+
+  if (
+    email.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  ) {
+    return {
+      error: 'Invalid email address.',
+    }
+  }
+
+ if (!/^\d{8}$/.test(token)) {
+  return {
+    error: 'Enter a valid eight-digit verification code.',
+  }
+}
+
+  const supabase = await createClient()
+
+  const { data, error } = await supabase.auth.verifyOtp({
+    email,
+    token,
+    type: 'email',
+  })
+
+  if (error || !data.user || !data.session) {
+    return {
+      error:
+        'Invalid or expired verification code. Please try again.',
+    }
+  }
+
+  const { data: profileData, error: profileError } =
+    await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', data.user.id)
+      .single()
+
+  const profile = profileData as Profile | null
+
+  if (
+    profileError ||
+    !profile ||
+    profile.is_active !== true ||
+    !isUserRole(profile.role)
+  ) {
+    await supabase.auth.signOut({ scope: 'local' })
+
+    return {
+      error: 'Unable to verify your account.',
+    }
+  }
+
+  revalidatePath('/', 'layout')
+
+  redirect(getDashboardPath(profile.role))
+}
+
+
+// ─── Resend Signup OTP ───────────────────────────
+
+export async function resendEmailOtpAction(
+  formData: FormData
+): Promise<ActionResult> {
+  const email = String(
+    formData.get('email') ?? ''
+  ).trim().toLowerCase()
+
+  if (
+    email.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  ) {
+    return {
+      error: 'Invalid email address.',
+    }
+  }
+
+  const supabase = await createClient()
+
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email,
+  })
+
+  if (error) {
+    return {
+      error:
+        'Unable to resend the code. Please wait and try again.',
+    }
+  }
+
+  return {
+    success: true,
+  }
 }

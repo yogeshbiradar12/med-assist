@@ -10,6 +10,7 @@ import {
   HeartPulse,
   CalendarDays,
   ShieldCheck,
+  Pencil,
 } from 'lucide-react'
 
 import { requirePageAuth } from '@/lib/auth/authorization'
@@ -112,13 +113,13 @@ async function PatientDetailsContent({
       {/* Patient header */}
 
       <div className="premium-card p-6">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
 
-          <div className="premium-icon bg-teal-50 text-teal-700">
+          <div className="premium-icon shrink-0 bg-teal-50 text-teal-700">
             <UserRound className="h-6 w-6" />
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h1 className="break-words text-2xl font-bold">
               {patient.full_name}
             </h1>
@@ -127,6 +128,17 @@ async function PatientDetailsContent({
               Medical Record Number: {patient.mrn}
             </p>
           </div>
+
+          {/* Edit patient button */}
+
+          <Link
+            href={`${BASE_PATH}/${patient.id}/edit`}
+            prefetch={false}
+            className="premium-button inline-flex shrink-0 items-center justify-center gap-2"
+          >
+            <Pencil className="h-4 w-4" />
+            Edit Patient
+          </Link>
 
         </div>
       </div>
@@ -288,7 +300,7 @@ async function PatientDetailsContent({
           label="Known Allergies"
           value={
             patient.allergies ||
-            'Unknown — allergy information not recorded'
+            'Unknown - allergy information not recorded'
           }
         />
 

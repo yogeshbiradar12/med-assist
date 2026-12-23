@@ -446,12 +446,9 @@ export const ROUTE_ROLE_MAP: {
 
 export const PERMISSIONS = {
   canReadPatients: [
-    'ADMIN',
-    'DOCTOR',
-    'NURSE',
-    'RECEPTIONIST',
-    'BILLING_STAFF',
-  ] as UserRole[],
+  'ADMIN',
+  'RECEPTIONIST',
+] as UserRole[],
 
    canWritePatients: [
     'ADMIN',

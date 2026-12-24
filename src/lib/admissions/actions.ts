@@ -30,6 +30,8 @@ function revalidateAdmissionViews() {
   revalidatePath('/dashboard/receptionist/beds')
   revalidatePath('/dashboard/doctor')
   revalidatePath('/dashboard/doctor/admissions')
+  revalidatePath('/dashboard/doctor/patients')
+  revalidatePath('/dashboard/doctor/encounters')
   revalidatePath('/dashboard/nurse')
   revalidatePath('/dashboard/nurse/wards')
   revalidatePath('/dashboard/nurse/patients')
@@ -112,6 +114,14 @@ function mapAdmissionError(error: {
 
   if (message.includes('Admission reason must be')) {
     return 'Admission reason must be between 3 and 1000 characters.'
+  }
+
+  if (message.includes('Complete the open clinical encounter before transferring')) {
+    return 'Complete the open clinical encounter for this admission before transferring the patient.'
+  }
+
+  if (message.includes('Complete the open clinical encounter before discharging')) {
+    return 'Complete the open clinical encounter for this admission before discharging the patient.'
   }
 
   if (message.includes('Discharge summary must be')) {

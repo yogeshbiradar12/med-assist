@@ -13,6 +13,7 @@ import {
   AlertCircle,
   Search,
   Filter,
+  PenLine,
 } from 'lucide-react'
 
 import { requirePageAuth } from '@/lib/auth/authorization'
@@ -21,6 +22,7 @@ import {
   getTransferTargets,
   type ActiveWardOption,
 } from '@/lib/admissions/queries'
+import { getEncounters } from '@/lib/encounters/queries'
 import {
   formatAdmissionISTDateTime,
   formatStayDuration,
@@ -28,6 +30,8 @@ import {
 import { AdmissionStatusBadge } from '@/components/admissions/admission-status-badge'
 import { DischargePatientPanel } from '@/components/admissions/discharge-panel'
 import { TransferPatientPanel } from '@/components/admissions/transfer-panel'
+import { StartConsultationButton } from '@/components/encounters/start-consultation-button'
+import type { ClinicalEncounterSummary } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
@@ -81,18 +85,38 @@ async function DoctorAdmissionsContent({ searchParams }: PageProps) {
 
   let data: Awaited<ReturnType<typeof getAdmissions>> | null = null
   let transferWards: ActiveWardOption[] = []
+  let encountersList: ClinicalEncounterSummary[] = []
   let errorMessage = ''
 
   try {
-    const [admRes, targetRes] = await Promise.all([
+    const [admRes, targetRes, encRes] = await Promise.all([
       getAdmissions({ search }),
       getTransferTargets(),
+      getEncounters({ type: 'INPATIENT' }).catch(() => null),
     ])
     data = admRes
     transferWards = targetRes.wards
+    encountersList = encRes?.allEncounters ?? []
   } catch {
     errorMessage =
       'Unable to load your admitted patients right now. Ensure migration 023 is applied and refresh.'
+  }
+
+  const openIpdEncounterByAdmissionId = new Map<
+    string,
+    ClinicalEncounterSummary
+  >()
+  const ipdCountByAdmissionId = new Map<string, number>()
+
+  for (const enc of encountersList) {
+    if (!enc.admission_id) continue
+    ipdCountByAdmissionId.set(
+      enc.admission_id,
+      (ipdCountByAdmissionId.get(enc.admission_id) ?? 0) + 1
+    )
+    if (enc.status === 'OPEN') {
+      openIpdEncounterByAdmissionId.set(enc.admission_id, enc)
+    }
   }
 
   const activeTotal = data?.stats.activeCount ?? 0
@@ -379,6 +403,46 @@ async function DoctorAdmissionsContent({ searchParams }: PageProps) {
 
                 {adm.status === 'ADMITTED' && (
                   <div className="flex flex-col gap-3 pl-0 sm:pl-15">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(() => {
+                        const openEnc = openIpdEncounterByAdmissionId.get(
+                          adm.admission_id
+                        )
+                        const visitCount =
+                          ipdCountByAdmissionId.get(adm.admission_id) ?? 0
+
+                        return (
+                          <>
+                            {openEnc ? (
+                              <Link
+                                href={`/dashboard/doctor/encounters/${openEnc.encounter_id}`}
+                                className="premium-button inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
+                              >
+                                <PenLine className="h-3.5 w-3.5" />
+                                Continue Open IPD Consultation
+                              </Link>
+                            ) : (
+                              <StartConsultationButton
+                                mode="ipd"
+                                admissionId={adm.admission_id}
+                                label="Start IPD Consultation"
+                              />
+                            )}
+
+                            {visitCount > 0 && (
+                              <Link
+                                href={`/dashboard/doctor/encounters?patientId=${adm.patient_id}&type=INPATIENT`}
+                                className="premium-button-outline inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                              >
+                                <History className="h-3.5 w-3.5" />
+                                Consultations ({visitCount})
+                              </Link>
+                            )}
+                          </>
+                        )
+                      })()}
+                    </div>
+
                     <DischargePatientPanel
                       admissionId={adm.admission_id}
                       patientName={adm.patient_name}

@@ -115,6 +115,10 @@ function mapStatusUpdateError(error: {
     return 'This action can only be performed once the scheduled appointment time has arrived.'
   }
 
+  if (message.includes('Complete the clinical consultation encounter')) {
+    return 'Complete the clinical consultation encounter before marking this appointment completed.'
+  }
+
   if (message.includes('Invalid appointment status')) {
     return 'Selected appointment status is invalid.'
   }

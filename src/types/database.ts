@@ -537,6 +537,63 @@ export type AdmissionStats = {
   total_count: number
 }
 
+export type DoctorAssignedPatient = {
+  patient_id: string
+  patient_name: string
+  patient_mrn: string
+  date_of_birth: string
+  gender: Gender
+  blood_group: string | null
+  allergies: string | null
+  total_appointments: number
+  latest_appointment_id: string | null
+  latest_appointment_at: string | null
+  latest_appointment_status: AppointmentStatus | null
+  active_admission_id: string | null
+  active_ward_name: string | null
+  active_bed_number: string | null
+  total_encounters: number
+  open_encounter_id: string | null
+  latest_encounter_at: string | null
+}
+
+export type ClinicalEncounterSummary = {
+  encounter_id: string
+  patient_id: string
+  patient_name: string
+  patient_mrn: string
+  patient_gender: Gender
+  patient_blood_group: string | null
+  patient_allergies: string | null
+  doctor_id: string
+  doctor_name: string
+  department_name: string
+  appointment_id: string | null
+  appointment_scheduled_at: string | null
+  appointment_status: AppointmentStatus | null
+  admission_id: string | null
+  admission_status: AdmissionStatus | null
+  ward_name: string | null
+  bed_number: string | null
+  encounter_type: EncounterType
+  status: EncounterStatus
+  chief_complaint: string | null
+  diagnosis: string | null
+  treatment_plan: string | null
+  started_at: string
+  ended_at: string | null
+  updated_at: string
+}
+
+export type DoctorConsultationStats = {
+  today_appointments: number
+  assigned_patients: number
+  active_admissions: number
+  open_encounters: number
+  completed_encounters: number
+  total_encounters: number
+}
+
 // ─── Database Schema ───────────────────────────────────────────────────────────
 
 export type Database = {
@@ -980,6 +1037,54 @@ update_patient: {
         Args: {
           p_admission_id: string
           p_discharge_summary: string
+        }
+        Returns: string
+      }
+      get_doctor_assigned_patients: {
+        Args: Record<string, never>
+        Returns: DoctorAssignedPatient[]
+      }
+      get_encounters: {
+        Args: Record<string, never>
+        Returns: ClinicalEncounterSummary[]
+      }
+      get_encounter_by_id: {
+        Args: {
+          p_encounter_id: string
+        }
+        Returns: ClinicalEncounterSummary[]
+      }
+      get_doctor_consultation_stats: {
+        Args: Record<string, never>
+        Returns: DoctorConsultationStats[]
+      }
+      start_opd_consultation: {
+        Args: {
+          p_appointment_id: string
+        }
+        Returns: string
+      }
+      start_ipd_consultation: {
+        Args: {
+          p_admission_id: string
+        }
+        Returns: string
+      }
+      update_clinical_encounter: {
+        Args: {
+          p_encounter_id: string
+          p_chief_complaint: string
+          p_diagnosis: string
+          p_treatment_plan: string
+        }
+        Returns: string
+      }
+      complete_clinical_encounter: {
+        Args: {
+          p_encounter_id: string
+          p_chief_complaint: string
+          p_diagnosis: string
+          p_treatment_plan: string
         }
         Returns: string
       }

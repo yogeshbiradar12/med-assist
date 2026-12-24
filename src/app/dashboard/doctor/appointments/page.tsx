@@ -10,10 +10,13 @@ import {
   ShieldCheck,
   AlertCircle,
   Filter,
+  PenLine,
+  Eye,
 } from 'lucide-react'
 
 import { requirePageAuth } from '@/lib/auth/authorization'
 import { getAppointments } from '@/lib/appointments/queries'
+import { getEncounters } from '@/lib/encounters/queries'
 import {
   APPOINTMENT_STATUSES,
   APPOINTMENT_STATUS_META,
@@ -23,7 +26,8 @@ import {
   getISTTodayDateString,
 } from '@/lib/appointments/utils'
 import { AppointmentStatusBadge } from '@/components/appointments/status-badge'
-import { AppointmentStatusActions } from '@/components/appointments/status-action-buttons'
+import { StartConsultationButton } from '@/components/encounters/start-consultation-button'
+import type { ClinicalEncounterSummary } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
@@ -82,13 +86,26 @@ async function DoctorAppointmentsContent({ searchParams }: PageProps) {
   const serverNowIso = now.toISOString()
 
   let result: Awaited<ReturnType<typeof getAppointments>> | null = null
+  let encountersList: ClinicalEncounterSummary[] = []
   let errorMessage = ''
 
   try {
-    result = await getAppointments({ status: statusFilter })
+    const [apptRes, encRes] = await Promise.all([
+      getAppointments({ status: statusFilter }),
+      getEncounters().catch(() => null),
+    ])
+    result = apptRes
+    encountersList = encRes?.allEncounters ?? []
   } catch {
     errorMessage =
       'Unable to load your assigned appointments right now. Please refresh and try again.'
+  }
+
+  const encounterByAppointmentId = new Map<string, ClinicalEncounterSummary>()
+  for (const enc of encountersList) {
+    if (enc.appointment_id && enc.status !== 'CANCELLED') {
+      encounterByAppointmentId.set(enc.appointment_id, enc)
+    }
   }
 
   const allAppointments = result?.allAppointments ?? []
@@ -438,13 +455,68 @@ async function DoctorAppointmentsContent({ searchParams }: PageProps) {
                 </div>
 
                 <div className="shrink-0 pl-15 lg:pl-0">
-                  <AppointmentStatusActions
-                    appointmentId={appt.appointment_id}
-                    currentStatus={appt.status}
-                    scheduledAt={appt.scheduled_at}
-                    mode="doctor"
-                    serverNowIso={serverNowIso}
-                  />
+                  {(() => {
+                    const linkedEncounter = encounterByAppointmentId.get(
+                      appt.appointment_id
+                    )
+
+                    if (
+                      appt.status === 'SCHEDULED' ||
+                      appt.status === 'CONFIRMED'
+                    ) {
+                      return (
+                        <StartConsultationButton
+                          mode="opd"
+                          appointmentId={appt.appointment_id}
+                          scheduledAt={appt.scheduled_at}
+                          serverNowIso={serverNowIso}
+                          label="Start Consultation"
+                        />
+                      )
+                    }
+
+                    if (appt.status === 'IN_PROGRESS') {
+                      if (linkedEncounter) {
+                        return (
+                          <Link
+                            href={`/dashboard/doctor/encounters/${linkedEncounter.encounter_id}`}
+                            className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+                          >
+                            <PenLine className="h-3.5 w-3.5" />
+                            Resume Consultation
+                          </Link>
+                        )
+                      }
+
+                      return (
+                        <StartConsultationButton
+                          mode="opd"
+                          appointmentId={appt.appointment_id}
+                          scheduledAt={appt.scheduled_at}
+                          serverNowIso={serverNowIso}
+                          label="Open Consultation"
+                        />
+                      )
+                    }
+
+                    if (appt.status === 'COMPLETED' && linkedEncounter) {
+                      return (
+                        <Link
+                          href={`/dashboard/doctor/encounters/${linkedEncounter.encounter_id}`}
+                          className="premium-button-outline inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          View Consultation
+                        </Link>
+                      )
+                    }
+
+                    return (
+                      <span className="text-xs text-muted-foreground">
+                        No further actions
+                      </span>
+                    )
+                  })()}
                 </div>
               </div>
             ))}

@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import { requirePageAuth } from '@/lib/auth/authorization'
-import { createClient } from '@/lib/supabase/server'
 import { getTodayAppointmentStats } from '@/lib/appointments/queries'
 import { getAdmissionStats } from '@/lib/admissions/queries'
+import { getDoctorConsultationStats } from '@/lib/encounters/queries'
 import { StatCard, ComingSoonCard } from '@/components/dashboard/shell'
 import {
   CalendarDays,
-  Pill,
-  FlaskConical,
+  Heart,
+  Stethoscope,
+  CheckCircle2,
   ArrowRight,
   Bed,
 } from 'lucide-react'
@@ -17,37 +18,26 @@ export const metadata = { title: 'Doctor Dashboard' }
 
 export default async function DoctorDashboardPage() {
   const user = await requirePageAuth('/dashboard/doctor')
-  const supabase = await createClient()
 
-  const [
-    todayAppointmentStats,
-    admissionStats,
-    { count: pendingPrescriptions },
-    { count: pendingLabOrders },
-  ] = await Promise.all([
-    getTodayAppointmentStats(user.id),
-    getAdmissionStats().catch(() => ({
-      activeCount: 0,
-      dischargedCount: 0,
-      transferredCount: 0,
-      totalCount: 0,
-    })),
-    supabase
-      .from('prescriptions')
-      .select('*', { count: 'exact', head: true })
-      .eq('doctor_id', user.id)
-      .eq('status', 'PENDING'),
-    supabase
-      .from('lab_orders')
-      .select('*', { count: 'exact', head: true })
-      .eq('ordered_by', user.id)
-      .eq('status', 'PENDING'),
-  ])
+  const [consultationStats, fallbackApptStats, fallbackAdmStats] =
+    await Promise.all([
+      getDoctorConsultationStats().catch(() => null),
+      getTodayAppointmentStats(user.id),
+      getAdmissionStats().catch(() => ({
+        activeCount: 0,
+        dischargedCount: 0,
+        transferredCount: 0,
+        totalCount: 0,
+      })),
+    ])
 
-  const todayApptNote =
-    todayAppointmentStats.totalCount > todayAppointmentStats.activeCount
-      ? `${todayAppointmentStats.totalCount} total today (IST)`
-      : 'Scheduled for today (IST)'
+  const todayAppointments =
+    consultationStats?.todayAppointments ?? fallbackApptStats.activeCount
+  const assignedPatients = consultationStats?.assignedPatients ?? 0
+  const activeAdmissions =
+    consultationStats?.activeAdmissions ?? fallbackAdmStats.activeCount
+  const openConsultations = consultationStats?.openEncounters ?? 0
+  const completedConsultations = consultationStats?.completedEncounters ?? 0
 
   return (
     <div className="space-y-6">
@@ -58,23 +48,46 @@ export default async function DoctorDashboardPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Role-scoped clinical statistics */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard
           label="Today's Appointments"
-          value={todayAppointmentStats.activeCount}
+          value={todayAppointments}
           icon={CalendarDays}
-          note={todayApptNote}
+          note="Active today (IST)"
         />
         <StatCard
-          label="Admitted Patients"
-          value={admissionStats.activeCount}
+          label="Assigned Patients"
+          value={assignedPatients}
+          icon={Heart}
+          bg="bg-rose-100"
+          color="text-rose-700"
+          note="OPD & IPD care"
+        />
+        <StatCard
+          label="Active Admissions"
+          value={activeAdmissions}
           icon={Bed}
           bg="bg-sky-100"
           color="text-sky-700"
-          note="Currently under your care"
+          note="Currently under care"
         />
-        <StatCard label="Pending Prescriptions" value={pendingPrescriptions ?? 0} icon={Pill} bg="bg-green-100" color="text-green-700" />
-        <StatCard label="Pending Lab Orders" value={pendingLabOrders ?? 0} icon={FlaskConical} bg="bg-blue-100" color="text-blue-700" />
+        <StatCard
+          label="Open Consultations"
+          value={openConsultations}
+          icon={Stethoscope}
+          bg="bg-amber-100"
+          color="text-amber-700"
+          note="In progress"
+        />
+        <StatCard
+          label="Completed"
+          value={completedConsultations}
+          icon={CheckCircle2}
+          bg="bg-green-100"
+          color="text-green-700"
+          note="Finalized encounters"
+        />
       </div>
 
       <div>
@@ -89,7 +102,7 @@ export default async function DoctorDashboardPage() {
                 Appointment Schedule
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                View your assigned appointment queue, start consultations, and complete visits.
+                View your assigned OPD queue and launch clinical consultations directly.
               </p>
             </div>
             <div className="mt-4">
@@ -102,6 +115,7 @@ export default async function DoctorDashboardPage() {
               </Link>
             </div>
           </div>
+
           <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
             <div>
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">
@@ -111,7 +125,7 @@ export default async function DoctorDashboardPage() {
                 Admitted Patients
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                Review assigned inpatients, ward allocations, and issue clinical discharges.
+                Review assigned IPD inpatients, conduct ward consultations, and issue discharges.
               </p>
             </div>
             <div className="mt-4">
@@ -124,10 +138,55 @@ export default async function DoctorDashboardPage() {
               </Link>
             </div>
           </div>
-          <ComingSoonCard title="Patient Encounters" description="Start and complete clinical encounters with SOAP notes." />
+
+          <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
+            <div>
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+                <Stethoscope className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-semibold tracking-tight text-card-foreground">
+                Clinical Encounters
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                Document chief complaints, diagnoses, and treatment plans for OPD and IPD visits.
+              </p>
+            </div>
+            <div className="mt-4">
+              <Link
+                href="/dashboard/doctor/encounters"
+                className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+              >
+                Open Encounters
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
+            <div>
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-700">
+                <Heart className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-semibold tracking-tight text-card-foreground">
+                My Patients
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                View your assigned OPD and IPD patients with authorized consultation history.
+              </p>
+            </div>
+            <div className="mt-4">
+              <Link
+                href="/dashboard/doctor/patients"
+                className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+              >
+                View My Patients
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+
           <ComingSoonCard title="Prescriptions" description="Write and review prescriptions for your patients." />
           <ComingSoonCard title="Lab Orders" description="Order and review diagnostic laboratory tests." />
-          <ComingSoonCard title="My Patients" description="View your assigned patient list and medical histories." />
         </div>
       </div>
     </div>

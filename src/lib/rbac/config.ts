@@ -189,6 +189,11 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       icon: ClipboardList,
     },
     {
+      label: 'Admissions',
+      href: '/dashboard/doctor/admissions',
+      icon: Bed,
+    },
+    {
       label: 'My Patients',
       href: '/dashboard/doctor/patients',
       icon: Heart,
@@ -224,7 +229,6 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       label: 'Assigned Patients',
       href: '/dashboard/nurse/patients',
       icon: Heart,
-      comingSoon: true,
     },
     {
       label: 'Ward & Beds',
@@ -266,7 +270,6 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       label: 'Admissions',
       href: '/dashboard/receptionist/admissions',
       icon: Bed,
-      comingSoon: true,
     },
     {
       label: 'Bed Availability',
@@ -369,6 +372,11 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       label: 'Appointments',
       href: '/dashboard/patient/appointments',
       icon: ClipboardList,
+    },
+    {
+      label: 'Admissions',
+      href: '/dashboard/patient/admissions',
+      icon: Bed,
     },
     {
       label: 'Prescriptions',
@@ -474,6 +482,30 @@ export const PERMISSIONS = {
   canUpdateOperationalBedStatus: [
     'ADMIN',
     'NURSE',
+  ] as UserRole[],
+
+  canCreateAdmissions: [
+    'ADMIN',
+    'RECEPTIONIST',
+  ] as UserRole[],
+
+  canTransferPatients: [
+    'ADMIN',
+    'RECEPTIONIST',
+    'DOCTOR',
+  ] as UserRole[],
+
+  canDischargePatients: [
+    'ADMIN',
+    'DOCTOR',
+  ] as UserRole[],
+
+  canViewAdmissions: [
+    'ADMIN',
+    'RECEPTIONIST',
+    'DOCTOR',
+    'NURSE',
+    'PATIENT',
   ] as UserRole[],
 
   canWriteClinical: [

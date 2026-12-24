@@ -497,6 +497,46 @@ export type AppointmentSummary = {
   reason: string | null
 }
 
+export type AdmissionDoctor = {
+  doctor_id: string
+  doctor_name: string
+  department_id: string
+  department_name: string
+  specialization: string | null
+}
+
+export type AdmissionSummary = {
+  admission_id: string
+  patient_id: string
+  patient_name: string
+  patient_mrn: string
+  patient_gender: Gender
+  patient_blood_group: string | null
+  doctor_id: string
+  doctor_name: string
+  ward_id: string
+  ward_name: string
+  ward_type: string
+  ward_floor: string | null
+  department_id: string
+  department_name: string
+  bed_id: string
+  bed_number: string
+  bed_type: string | null
+  admitted_at: string
+  discharged_at: string | null
+  status: AdmissionStatus
+  admission_reason: string
+  discharge_summary: string | null
+}
+
+export type AdmissionStats = {
+  active_count: number
+  discharged_count: number
+  transferred_count: number
+  total_count: number
+}
+
 // ─── Database Schema ───────────────────────────────────────────────────────────
 
 export type Database = {
@@ -902,6 +942,44 @@ update_patient: {
         Args: {
           p_bed_id: string
           p_status: BedStatus
+        }
+        Returns: string
+      }
+      get_admission_doctors: {
+        Args: Record<string, never>
+        Returns: AdmissionDoctor[]
+      }
+      get_admissions: {
+        Args: Record<string, never>
+        Returns: AdmissionSummary[]
+      }
+      get_admission_stats: {
+        Args: Record<string, never>
+        Returns: AdmissionStats[]
+      }
+      admit_patient: {
+        Args: {
+          p_patient_id: string
+          p_doctor_id: string
+          p_ward_id: string
+          p_bed_id: string
+          p_admission_reason: string
+        }
+        Returns: string
+      }
+      transfer_patient: {
+        Args: {
+          p_admission_id: string
+          p_target_ward_id: string
+          p_target_bed_id: string
+          p_transfer_reason?: string | null
+        }
+        Returns: string
+      }
+      discharge_patient: {
+        Args: {
+          p_admission_id: string
+          p_discharge_summary: string
         }
         Returns: string
       }

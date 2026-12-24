@@ -62,15 +62,15 @@ export default async function AdminDashboardPage() {
         />
       </div>
 
-      {/* Ward & Bed Capacity stats */}
+      {/* Ward, Bed & Admission stats */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Total Wards"
-          value={wardStats.totalWards}
-          icon={Building2}
+          label="Active Admissions"
+          value={wardStats.activeAdmissions}
+          icon={Heart}
           bg="bg-teal-100"
           color="text-teal-700"
-          note={`${wardStats.activeWards} active`}
+          note={`Across ${wardStats.activeWards} of ${wardStats.totalWards} wards`}
         />
         <StatCard
           label="Total Beds"
@@ -114,13 +114,19 @@ export default async function AdminDashboardPage() {
                 Create and edit hospital wards, manage bed inventory, and control operational readiness.
               </p>
             </div>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap gap-2">
               <Link
                 href="/dashboard/admin/wards"
                 className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
               >
                 Manage Wards
                 <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/dashboard/receptionist/admissions"
+                className="premium-button-outline inline-flex items-center gap-1.5 px-3 py-2 text-xs"
+              >
+                Admissions
               </Link>
             </div>
           </div>

@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   AlertCircle,
   ArrowRight,
+  Bed,
 } from 'lucide-react'
 
 export const metadata = {
@@ -280,6 +281,29 @@ async function PatientDashboardContent() {
                 className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
               >
                 View Appointments
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
+            <div>
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">
+                <Bed className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-semibold tracking-tight text-card-foreground">
+                My Admissions
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                View your inpatient ward allocation, admission history, and discharge summaries.
+              </p>
+            </div>
+            <div className="mt-4">
+              <Link
+                href="/dashboard/patient/admissions"
+                className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+              >
+                View Admissions
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>

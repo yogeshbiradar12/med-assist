@@ -96,7 +96,34 @@ export default async function ReceptionistDashboardPage() {
               </Link>
             </div>
           </div>
-          <ComingSoonCard title="Admissions" description="Manage patient admissions and bed assignments." />
+          <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
+            <div>
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">
+                <Bed className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-semibold tracking-tight text-card-foreground">
+                Patient Admissions
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                Admit registered patients, allocate available beds, and process bed transfers.
+              </p>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Link
+                href="/dashboard/receptionist/admissions"
+                className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+              >
+                View Admissions
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/dashboard/receptionist/admissions/new"
+                className="premium-button-outline inline-flex items-center gap-1.5 px-3 py-2 text-xs"
+              >
+                Admit New
+              </Link>
+            </div>
+          </div>
           <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
             <div>
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-green-50 text-green-700">

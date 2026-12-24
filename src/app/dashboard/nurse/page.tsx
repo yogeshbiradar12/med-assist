@@ -51,7 +51,28 @@ export default async function NurseDashboardPage() {
       <div>
         <h2 className="text-sm font-semibold text-[#0F172A] mb-3">Nursing Modules</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <ComingSoonCard title="Assigned Patients" description="View patients under your care with vital signs and care notes." />
+          <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
+            <div>
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-700">
+                <Heart className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-semibold tracking-tight text-card-foreground">
+                Assigned Patients
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                View currently admitted patients in your assigned department with bed details.
+              </p>
+            </div>
+            <div className="mt-4">
+              <Link
+                href="/dashboard/nurse/patients"
+                className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+              >
+                View Admitted Patients
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
           <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
             <div>
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-50 text-sky-700">

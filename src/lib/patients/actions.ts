@@ -136,14 +136,18 @@ export async function registerPatientAction(
 
   // 7. Handle other database errors securely
 
-  if (error || !data?.length) {
-    console.error('Patient registration failed.')
+  // 7. Handle other database errors securely
 
-    return {
-      error:
-        'Unable to register patient. Please verify the patient directory before retrying.',
-    }
+if (error || !data?.length) {
+  console.error('Patient registration failed:', {
+    code: error?.code,
+  })
+
+  return {
+    error:
+      'Unable to register patient. Please verify the patient directory before retrying.',
   }
+}
 
   // 8. Refresh relevant dashboard pages
 

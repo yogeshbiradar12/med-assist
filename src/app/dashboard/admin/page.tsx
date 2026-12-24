@@ -1,8 +1,18 @@
+import Link from 'next/link'
 import { requirePageAuth } from '@/lib/auth/authorization'
 import { createClient } from '@/lib/supabase/server'
+import { getWardAndBedDashboardStats } from '@/lib/wards/queries'
 import { StatCard, ComingSoonCard } from '@/components/dashboard/shell'
 import {
-  Users, Building2, AlertCircle,  Heart, Shield
+  Users,
+  Building2,
+  AlertCircle,
+  Heart,
+  Shield,
+  Bed,
+  Activity,
+  CheckCircle2,
+  ArrowRight,
 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -18,11 +28,13 @@ export default async function AdminDashboardPage() {
     { count: patientCount },
     { count: deptCount },
     { count: emergencyCount },
+    wardStats,
   ] = await Promise.all([
     supabase.from('profiles').select('*', { count: 'exact', head: true }).neq('role', 'PATIENT'),
     supabase.from('patients').select('*', { count: 'exact', head: true }),
     supabase.from('departments').select('*', { count: 'exact', head: true }).eq('is_active', true),
     supabase.from('emergency_requests').select('*', { count: 'exact', head: true }).eq('status', 'PENDING'),
+    getWardAndBedDashboardStats(),
   ])
 
   return (
@@ -35,7 +47,7 @@ export default async function AdminDashboardPage() {
         </p>
       </div>
 
-      {/* Stats */}
+      {/* Core hospital stats */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Active Staff" value={staffCount ?? '—'} icon={Users} />
         <StatCard label="Patients" value={patientCount ?? '—'} icon={Heart} bg="bg-rose-100" color="text-rose-700" />
@@ -50,10 +62,68 @@ export default async function AdminDashboardPage() {
         />
       </div>
 
+      {/* Ward & Bed Capacity stats */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Total Wards"
+          value={wardStats.totalWards}
+          icon={Building2}
+          bg="bg-teal-100"
+          color="text-teal-700"
+          note={`${wardStats.activeWards} active`}
+        />
+        <StatCard
+          label="Total Beds"
+          value={wardStats.totalBeds}
+          icon={Bed}
+          bg="bg-sky-100"
+          color="text-sky-700"
+          note={`of ${wardStats.totalDeclaredCapacity} capacity`}
+        />
+        <StatCard
+          label="Available Beds"
+          value={wardStats.availableBeds}
+          icon={CheckCircle2}
+          bg="bg-green-100"
+          color="text-green-700"
+          note="Ready for admission"
+        />
+        <StatCard
+          label="Occupied Beds"
+          value={`${wardStats.occupiedBeds} (${wardStats.occupancyPercentage}%)`}
+          icon={Activity}
+          bg="bg-orange-100"
+          color="text-orange-700"
+          note={`${wardStats.reservedBeds} reserved · ${wardStats.maintenanceBeds} maintenance`}
+        />
+      </div>
+
       {/* Quick actions */}
       <div>
         <h2 className="text-sm font-semibold text-[#0F172A] mb-3">Administration Modules</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
+            <div>
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+                <Bed className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-semibold tracking-tight text-card-foreground">
+                Ward &amp; Bed Management
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                Create and edit hospital wards, manage bed inventory, and control operational readiness.
+              </p>
+            </div>
+            <div className="mt-4">
+              <Link
+                href="/dashboard/admin/wards"
+                className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+              >
+                Manage Wards
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
           <ComingSoonCard
             title="Staff Management"
             description="Provision accounts, assign roles, and manage staff profiles."

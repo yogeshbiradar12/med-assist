@@ -137,6 +137,11 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       comingSoon: true,
     },
     {
+      label: 'Wards & Beds',
+      href: '/dashboard/admin/wards',
+      icon: Bed,
+    },
+    {
       label: 'Patients',
       href: '/dashboard/admin/patients',
       icon: Heart,
@@ -225,7 +230,6 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       label: 'Ward & Beds',
       href: '/dashboard/nurse/wards',
       icon: Bed,
-      comingSoon: true,
     },
     {
       label: 'Vitals',
@@ -268,7 +272,6 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       label: 'Bed Availability',
       href: '/dashboard/receptionist/beds',
       icon: Bed,
-      comingSoon: true,
     },
   ],
 
@@ -455,6 +458,22 @@ export const PERMISSIONS = {
   canManageAppointments: [
     'ADMIN',
     'RECEPTIONIST',
+  ] as UserRole[],
+
+  canManageWards: [
+    'ADMIN',
+  ] as UserRole[],
+
+  canViewWardsAndBeds: [
+    'ADMIN',
+    'DOCTOR',
+    'NURSE',
+    'RECEPTIONIST',
+  ] as UserRole[],
+
+  canUpdateOperationalBedStatus: [
+    'ADMIN',
+    'NURSE',
   ] as UserRole[],
 
   canWriteClinical: [

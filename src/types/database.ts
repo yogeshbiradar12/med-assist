@@ -858,6 +858,53 @@ update_patient: {
         }
         Returns: string
       }
+      create_ward: {
+        Args: {
+          p_name: string
+          p_department_id: string
+          p_ward_type: string
+          p_total_beds: number
+          p_floor?: string | null
+          p_is_active?: boolean
+        }
+        Returns: string
+      }
+      update_ward: {
+        Args: {
+          p_ward_id: string
+          p_name: string
+          p_department_id: string
+          p_ward_type: string
+          p_total_beds: number
+          p_floor?: string | null
+          p_is_active?: boolean
+        }
+        Returns: string
+      }
+      create_bed: {
+        Args: {
+          p_ward_id: string
+          p_bed_number: string
+          p_bed_type?: string | null
+          p_status?: BedStatus
+        }
+        Returns: string
+      }
+      update_bed: {
+        Args: {
+          p_bed_id: string
+          p_bed_number: string
+          p_bed_type?: string | null
+        }
+        Returns: string
+      }
+      update_bed_status: {
+        Args: {
+          p_bed_id: string
+          p_status: BedStatus
+        }
+        Returns: string
+      }
     }
     Enums: {
       user_role: UserRole

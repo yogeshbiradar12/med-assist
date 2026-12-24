@@ -1,3 +1,4 @@
+
 'use server'
 
 import { revalidatePath } from 'next/cache'
@@ -7,7 +8,9 @@ import { getCurrentUser } from '@/lib/auth/authorization'
 import { PERMISSIONS } from '@/lib/rbac/config'
 import { patientSchema } from '@/lib/validations'
 
+// ==========================================
 // Patient registration result
+// ==========================================
 
 export type PatientRegistrationResult = {
   success?: boolean
@@ -18,7 +21,9 @@ export type PatientRegistrationResult = {
   }
 }
 
+// ==========================================
 // Secure patient registration
+// ==========================================
 
 export async function registerPatientAction(
   formData: FormData
@@ -117,7 +122,19 @@ export async function registerPatientAction(
     }
   )
 
-  // 6. Handle database errors securely
+  // 6. Handle duplicate patient registration
+
+  if (
+    error?.code === '23505' &&
+    error.message.includes('patients_unique_identity_idx')
+  ) {
+    return {
+      error:
+        'A patient with the same name, date of birth and phone number already exists. Please check the patient directory.',
+    }
+  }
+
+  // 7. Handle other database errors securely
 
   if (error || !data?.length) {
     console.error('Patient registration failed.')
@@ -128,14 +145,14 @@ export async function registerPatientAction(
     }
   }
 
-  // 7. Refresh relevant dashboard pages
+  // 8. Refresh relevant dashboard pages
 
   revalidatePath('/dashboard/receptionist')
   revalidatePath('/dashboard/receptionist/patients')
   revalidatePath('/dashboard/admin')
   revalidatePath('/dashboard/admin/patients')
 
-  // 8. Return registration confirmation
+  // 9. Return registration confirmation
 
   return {
     success: true,
@@ -145,6 +162,10 @@ export async function registerPatientAction(
     },
   }
 }
+
+// ==========================================
+// Patient update result
+// ==========================================
 
 export type PatientUpdateResult = {
   success?: boolean
@@ -157,9 +178,14 @@ export type PatientUpdateResult = {
   }
 }
 
+// ==========================================
+// Secure patient update
+// ==========================================
+
 export async function updatePatientAction(
   formData: FormData
 ): Promise<PatientUpdateResult> {
+
   // 1. Verify authentication
 
   const user = await getCurrentUser()
@@ -267,6 +293,21 @@ export async function updatePatientAction(
   // 7. Handle database errors safely
 
   if (error) {
+
+    // Prevent editing a patient into a duplicate identity
+
+    if (
+      error.code === '23505' &&
+      error.message.includes('patients_unique_identity_idx')
+    ) {
+      return {
+        error:
+          'Another patient already exists with the same name, date of birth and phone number. Please verify the patient details.',
+      }
+    }
+
+    // Prevent stale record overwrites
+
     if (error.code === '40001') {
       return {
         conflict: true,
@@ -275,11 +316,15 @@ export async function updatePatientAction(
       }
     }
 
+    // Handle unauthorized access
+
     if (error.code === '42501') {
       return {
         error: 'You do not have permission to update patients.',
       }
     }
+
+    // Handle missing patient record
 
     if (error.code === 'P0002') {
       return {

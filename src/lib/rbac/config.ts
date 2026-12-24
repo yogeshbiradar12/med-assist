@@ -182,7 +182,6 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       label: 'Appointments',
       href: '/dashboard/doctor/appointments',
       icon: ClipboardList,
-      comingSoon: true,
     },
     {
       label: 'My Patients',
@@ -258,7 +257,6 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       label: 'Appointments',
       href: '/dashboard/receptionist/appointments',
       icon: ClipboardList,
-      comingSoon: true,
     },
     {
       label: 'Admissions',
@@ -368,7 +366,6 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       label: 'Appointments',
       href: '/dashboard/patient/appointments',
       icon: ClipboardList,
-      comingSoon: true,
     },
     {
       label: 'Prescriptions',

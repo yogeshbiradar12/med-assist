@@ -95,17 +95,39 @@ export type PatientInput = z.infer<typeof patientSchema>
 
 // ─── Appointment ──────────────────────────────────────────────────────────────
 
+export const appointmentStatusSchema = z.enum([
+  'SCHEDULED',
+  'CONFIRMED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'CANCELLED',
+  'NO_SHOW',
+])
+
 export const appointmentSchema = z.object({
-  patient_id: z.string().uuid(),
-  doctor_id: z.string().uuid(),
-  department_id: z.string().uuid(),
-  scheduled_at: z.string().datetime(),
-  duration_minutes: z.number().int().min(5).max(240).default(30),
-  reason: z.string().max(500).optional(),
-  notes: z.string().max(1000).optional(),
-})
+  patient_id: z.string().uuid('Please select a registered patient.'),
+  doctor_id: z.string().uuid('Please select an eligible doctor.'),
+  appointment_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Please select a valid appointment date.'),
+  slot_time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Please select a valid schedule slot.'),
+  reason: z
+    .string()
+    .trim()
+    .max(500, 'Consultation reason cannot exceed 500 characters.')
+    .optional()
+    .or(z.literal('')),
+}).strict()
+
+export const updateAppointmentStatusSchema = z.object({
+  appointment_id: z.string().uuid('Invalid appointment reference.'),
+  status: appointmentStatusSchema,
+}).strict()
 
 export type AppointmentInput = z.infer<typeof appointmentSchema>
+export type UpdateAppointmentStatusInput = z.infer<typeof updateAppointmentStatusSchema>
 
 // ─── Emergency Request ────────────────────────────────────────────────────────
 

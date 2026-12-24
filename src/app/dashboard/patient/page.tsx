@@ -1,4 +1,5 @@
 
+import Link from 'next/link'
 import { Suspense } from 'react'
 import { requirePageAuth } from '@/lib/auth/authorization'
 import { createClient } from '@/lib/supabase/server'
@@ -13,6 +14,7 @@ import {
   Bell,
   ShieldCheck,
   AlertCircle,
+  ArrowRight,
 } from 'lucide-react'
 
 export const metadata = {
@@ -260,10 +262,28 @@ async function PatientDashboardContent() {
         </h2>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <ComingSoonCard
-            title="My Appointments"
-            description="View upcoming and past consultations."
-          />
+          <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
+            <div>
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+                <CalendarDays className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-semibold tracking-tight text-card-foreground">
+                My Appointments
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                View upcoming and previous consultations with assigned doctors.
+              </p>
+            </div>
+            <div className="mt-4">
+              <Link
+                href="/dashboard/patient/appointments"
+                className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+              >
+                View Appointments
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
 
           <ComingSoonCard
             title="My Prescriptions"

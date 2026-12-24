@@ -1,7 +1,15 @@
+import Link from 'next/link'
 import { requirePageAuth } from '@/lib/auth/authorization'
 import { createClient } from '@/lib/supabase/server'
+import { getTodayAppointmentStats } from '@/lib/appointments/queries'
 import { StatCard, ComingSoonCard } from '@/components/dashboard/shell'
-import { CalendarDays,  Stethoscope, Pill, FlaskConical } from 'lucide-react'
+import {
+  CalendarDays,
+  Stethoscope,
+  Pill,
+  FlaskConical,
+  ArrowRight,
+} from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Doctor Dashboard' }
@@ -10,20 +18,13 @@ export default async function DoctorDashboardPage() {
   const user = await requirePageAuth('/dashboard/doctor')
   const supabase = await createClient()
 
-  const today = new Date().toISOString().split('T')[0]
-
   const [
-    { count: todayAppts },
+    todayAppointmentStats,
     { count: openEncounters },
     { count: pendingPrescriptions },
     { count: pendingLabOrders },
   ] = await Promise.all([
-    supabase
-      .from('appointments')
-      .select('*', { count: 'exact', head: true })
-      .eq('doctor_id', user.id)
-      .gte('scheduled_at', `${today}T00:00:00`)
-      .lte('scheduled_at', `${today}T23:59:59`),
+    getTodayAppointmentStats(user.id),
     supabase
       .from('encounters')
       .select('*', { count: 'exact', head: true })
@@ -41,6 +42,11 @@ export default async function DoctorDashboardPage() {
       .eq('status', 'PENDING'),
   ])
 
+  const todayApptNote =
+    todayAppointmentStats.totalCount > todayAppointmentStats.activeCount
+      ? `${todayAppointmentStats.totalCount} total today (IST)`
+      : 'Scheduled for today (IST)'
+
   return (
     <div className="space-y-6">
       <div>
@@ -51,7 +57,12 @@ export default async function DoctorDashboardPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Today's Appointments" value={todayAppts ?? 0} icon={CalendarDays} note="Scheduled for today" />
+        <StatCard
+          label="Today's Appointments"
+          value={todayAppointmentStats.activeCount}
+          icon={CalendarDays}
+          note={todayApptNote}
+        />
         <StatCard label="Open Encounters" value={openEncounters ?? 0} icon={Stethoscope} bg="bg-sky-100" color="text-sky-700" />
         <StatCard label="Pending Prescriptions" value={pendingPrescriptions ?? 0} icon={Pill} bg="bg-green-100" color="text-green-700" />
         <StatCard label="Pending Lab Orders" value={pendingLabOrders ?? 0} icon={FlaskConical} bg="bg-blue-100" color="text-blue-700" />
@@ -60,7 +71,28 @@ export default async function DoctorDashboardPage() {
       <div>
         <h2 className="text-sm font-semibold text-[#0F172A] mb-3">Clinical Modules</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <ComingSoonCard title="Appointment Schedule" description="View and manage today's and upcoming appointments." />
+          <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
+            <div>
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+                <CalendarDays className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-semibold tracking-tight text-card-foreground">
+                Appointment Schedule
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                View your assigned appointment queue, start consultations, and complete visits.
+              </p>
+            </div>
+            <div className="mt-4">
+              <Link
+                href="/dashboard/doctor/appointments"
+                className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+              >
+                Open Queue
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
           <ComingSoonCard title="Patient Encounters" description="Start and complete clinical encounters with SOAP notes." />
           <ComingSoonCard title="Prescriptions" description="Write and review prescriptions for your patients." />
           <ComingSoonCard title="Lab Orders" description="Order and review diagnostic laboratory tests." />

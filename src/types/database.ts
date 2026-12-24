@@ -477,6 +477,26 @@ export type CreatedStaffInvitation = {
   expires_at: string
 }
 
+export type BookingDoctor = {
+  doctor_id: string
+  doctor_name: string
+  department_name: string
+}
+
+export type AppointmentSummary = {
+  appointment_id: string
+  patient_id: string
+  patient_name: string
+  patient_mrn: string
+  doctor_id: string
+  doctor_name: string
+  department_name: string
+  scheduled_at: string
+  duration_minutes: number
+  status: AppointmentStatus
+  reason: string | null
+}
+
 // ─── Database Schema ───────────────────────────────────────────────────────────
 
 export type Database = {
@@ -813,6 +833,30 @@ update_patient: {
       has_role: {
         Args: { required_role: UserRole }
         Returns: boolean
+      }
+      book_appointment: {
+        Args: {
+          p_patient_id: string
+          p_doctor_id: string
+          p_scheduled_at: string
+          p_reason?: string | null
+        }
+        Returns: string
+      }
+      get_booking_doctors: {
+        Args: Record<string, never>
+        Returns: BookingDoctor[]
+      }
+      get_appointments: {
+        Args: Record<string, never>
+        Returns: AppointmentSummary[]
+      }
+      update_appointment_status: {
+        Args: {
+          p_appointment_id: string
+          p_status: AppointmentStatus
+        }
+        Returns: string
       }
     }
     Enums: {

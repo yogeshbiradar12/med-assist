@@ -142,10 +142,28 @@ export default async function AdminDashboardPage() {
             title="Emergency Command"
             description="Review and approve critical medicine sourcing requests."
           />
-          <ComingSoonCard
-            title="Patient Records"
-            description="Full patient registry with search and administrative access."
-          />
+          <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
+            <div>
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-700">
+                <Heart className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-semibold tracking-tight text-card-foreground">
+                Patient Records &amp; Account Linking
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                Search registered patients, verify identity, and link or audit patient portal accounts.
+              </p>
+            </div>
+            <div className="mt-4">
+              <Link
+                href="/dashboard/receptionist/patients"
+                className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+              >
+                Open Patient Directory
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
           <ComingSoonCard
             title="Audit Logs"
             description="Review all system events, logins, and data changes."

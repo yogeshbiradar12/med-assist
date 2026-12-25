@@ -825,6 +825,65 @@ export type LabResultDetail = {
   updated_at: string
 }
 
+export type PatientAccountLinkInfo = {
+  patient_id: string
+  patient_mrn: string
+  is_linked: boolean
+  linked_user_id: string | null
+  account_full_name: string | null
+  account_email: string | null
+  account_is_active: boolean | null
+  email_verified_at: string | null
+}
+
+export type EligiblePatientAccountLookup = {
+  user_id: string
+  full_name: string
+  email: string
+  role: UserRole
+  is_active: boolean
+  is_email_verified: boolean
+  email_verified_at: string | null
+  is_staff_account: boolean
+  already_linked_patient_id: string | null
+  already_linked_patient_mrn: string | null
+  is_eligible: boolean
+  ineligibility_reason: string | null
+}
+
+export type LinkPatientAccountResponse = {
+  patient_id: string
+  patient_mrn: string
+  linked_user_id: string
+  linked_email: string
+  linked_full_name: string
+}
+
+export type PatientPortalSummary = {
+  patient_id: string
+  mrn: string
+  full_name: string
+  date_of_birth: string
+  gender: Gender
+  blood_group: string | null
+  phone: string
+  email: string | null
+  address: string | null
+  emergency_contact_name: string | null
+  emergency_contact_phone: string | null
+  allergies: string | null
+  created_at: string
+  updated_at: string
+  upcoming_appointments_count: number
+  total_appointments_count: number
+  active_admissions_count: number
+  total_admissions_count: number
+  completed_encounters_count: number
+  prescriptions_count: number
+  finalized_lab_reports_count: number
+  unread_notifications_count: number
+}
+
 // ─── Database Schema ───────────────────────────────────────────────────────────
 
 export type Database = {
@@ -1482,6 +1541,37 @@ update_patient: {
           p_is_active?: boolean
         }
         Returns: string
+      }
+      get_patient_account_link_info: {
+        Args: {
+          p_patient_id: string
+        }
+        Returns: PatientAccountLinkInfo[]
+      }
+      lookup_eligible_patient_account: {
+        Args: {
+          p_email: string
+        }
+        Returns: EligiblePatientAccountLookup[]
+      }
+      link_patient_account: {
+        Args: {
+          p_patient_id: string
+          p_account_email: string
+          p_identity_verified?: boolean
+        }
+        Returns: LinkPatientAccountResponse[]
+      }
+      unlink_patient_account: {
+        Args: {
+          p_patient_id: string
+          p_reason: string
+        }
+        Returns: boolean
+      }
+      get_patient_portal_summary: {
+        Args: Record<string, never>
+        Returns: PatientPortalSummary[]
       }
     }
     Enums: {

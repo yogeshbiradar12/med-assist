@@ -3,7 +3,7 @@ import { requirePageAuth } from '@/lib/auth/authorization'
 import { createClient } from '@/lib/supabase/server'
 import { getTodayAppointmentStats } from '@/lib/appointments/queries'
 import { getWardAndBedDashboardStats } from '@/lib/wards/queries'
-import { StatCard, ComingSoonCard } from '@/components/dashboard/shell'
+import { StatCard } from '@/components/dashboard/shell'
 import {
   Users,
   CalendarDays,
@@ -66,7 +66,34 @@ export default async function ReceptionistDashboardPage() {
       <div>
         <h2 className="text-sm font-semibold text-[#0F172A] mb-3">Reception Modules</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <ComingSoonCard title="Patient Registration" description="Register new patients and create their medical record number." />
+          <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
+            <div>
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-orange-700">
+                <Users className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-semibold tracking-tight text-card-foreground">
+                Patient Directory &amp; Portal Linking
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                Register new patients, search medical records, and link verified patient portal accounts.
+              </p>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Link
+                href="/dashboard/receptionist/patients"
+                className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+              >
+                Open Directory
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/dashboard/receptionist/patients/new"
+                className="premium-button-outline inline-flex items-center gap-1.5 px-3 py-2 text-xs"
+              >
+                Register New
+              </Link>
+            </div>
+          </div>
           <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
             <div>
               <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">

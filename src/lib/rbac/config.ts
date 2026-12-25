@@ -207,7 +207,6 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       label: 'Prescriptions',
       href: '/dashboard/doctor/prescriptions',
       icon: Pill,
-      comingSoon: true,
     },
     {
       label: 'Lab Orders',
@@ -531,6 +530,18 @@ export const PERMISSIONS = {
     'ADMIN',
     'DOCTOR',
     'NURSE',
+  ] as UserRole[],
+
+  canIssuePrescriptions: [
+    'DOCTOR',
+  ] as UserRole[],
+
+  canViewPrescriptions: [
+    'ADMIN',
+    'DOCTOR',
+    'PHARMACIST',
+    'NURSE',
+    'PATIENT',
   ] as UserRole[],
 
   canDispense: [

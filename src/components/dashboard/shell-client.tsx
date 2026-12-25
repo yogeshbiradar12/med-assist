@@ -92,7 +92,7 @@ function Sidebar({
 
   return (
     <aside
-      className={`hidden md:flex flex-col bg-[#0F172A] transition-[width] duration-200 motion-reduce:transition-none ${
+      className={`hidden md:flex print:hidden flex-col bg-[#0F172A] transition-[width] duration-200 motion-reduce:transition-none ${
         collapsed ? 'w-16' : 'w-64'
       } min-h-screen flex-shrink-0`}
     >
@@ -302,7 +302,7 @@ export function DashboardShell({
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Header */}
-        <header className="sticky top-0 z-30 bg-card/95 backdrop-blur-sm shadow-sm border-b border-border h-16 flex items-center justify-between px-4 md:px-6">
+        <header className="sticky top-0 z-30 print:hidden bg-card/95 backdrop-blur-sm shadow-sm border-b border-border h-16 flex items-center justify-between px-4 md:px-6">
           <div className="flex items-center gap-3">
             {/* Mobile menu button */}
             <button
@@ -351,7 +351,7 @@ export function DashboardShell({
         </header>
 
         {/* Page content */}
-        <main className="flex-1 p-4 md:p-6 overflow-auto">
+        <main className="flex-1 p-4 md:p-6 print:p-0 overflow-auto">
           {children}
         </main>
       </div>

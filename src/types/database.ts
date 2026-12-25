@@ -691,6 +691,75 @@ export type NursingNoteSummary = {
   created_at: string
 }
 
+export type DoctorPrescriptionStats = {
+  total_prescriptions: number
+  pending_prescriptions: number
+  dispensed_prescriptions: number
+  cancelled_prescriptions: number
+  prescriptions_today: number
+  open_encounters_available: number
+}
+
+export type PrescriptionSummary = {
+  prescription_id: string
+  encounter_id: string
+  encounter_type: EncounterType
+  encounter_status: EncounterStatus
+  encounter_started_at: string
+  patient_id: string
+  patient_name: string
+  patient_mrn: string
+  patient_gender: Gender
+  patient_date_of_birth: string
+  patient_allergies: string | null
+  doctor_id: string
+  doctor_name: string
+  department_name: string
+  doctor_specialization: string | null
+  doctor_license_number: string | null
+  status: PrescriptionStatus
+  notes: string | null
+  dispensed_at: string | null
+  dispensed_by_name: string | null
+  item_count: number
+  total_quantity: number
+  created_at: string
+  updated_at: string
+}
+
+export type PrescriptionItemDetail = {
+  item_id: string
+  prescription_id: string
+  medicine_id: string
+  medicine_name: string
+  generic_name: string | null
+  brand: string | null
+  category: string
+  form: string
+  strength: string | null
+  unit: string
+  requires_prescription: boolean
+  dosage: string
+  frequency: string
+  duration_days: number
+  quantity: number
+  instructions: string | null
+  created_at: string
+}
+
+export type CatalogMedicineOption = Pick<
+  Medicine,
+  | 'id'
+  | 'name'
+  | 'generic_name'
+  | 'brand'
+  | 'category'
+  | 'form'
+  | 'strength'
+  | 'unit'
+  | 'requires_prescription'
+>
+
 // ─── Database Schema ───────────────────────────────────────────────────────────
 
 export type Database = {
@@ -1230,6 +1299,39 @@ update_patient: {
           p_note: string
           p_patient_id?: string | null
           p_noted_at?: string | null
+        }
+        Returns: string
+      }
+      get_doctor_prescription_stats: {
+        Args: Record<string, never>
+        Returns: DoctorPrescriptionStats[]
+      }
+      get_prescriptions: {
+        Args: {
+          p_encounter_id?: string | null
+          p_patient_id?: string | null
+          p_status?: PrescriptionStatus | null
+        }
+        Returns: PrescriptionSummary[]
+      }
+      get_prescription_by_id: {
+        Args: {
+          p_prescription_id: string
+        }
+        Returns: PrescriptionSummary[]
+      }
+      get_prescription_items: {
+        Args: {
+          p_prescription_id: string
+        }
+        Returns: PrescriptionItemDetail[]
+      }
+      create_prescription: {
+        Args: {
+          p_encounter_id: string
+          p_items: Json
+          p_notes?: string | null
+          p_patient_id?: string | null
         }
         Returns: string
       }

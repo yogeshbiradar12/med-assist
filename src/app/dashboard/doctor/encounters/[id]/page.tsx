@@ -11,21 +11,30 @@ import {
   AlertTriangle,
   History,
   Eye,
+  Pill,
+  Plus,
 } from 'lucide-react'
 
 import { requirePageAuth } from '@/lib/auth/authorization'
+import { PERMISSIONS } from '@/lib/rbac/config'
 import {
   getEncounterById,
   getPatientConsultationHistory,
 } from '@/lib/encounters/queries'
 import { getEncounterNursingContext } from '@/lib/nursing/queries'
+import { getEncounterPrescriptions } from '@/lib/prescriptions/queries'
 import { formatEncounterISTDateTime } from '@/lib/encounters/utils'
+import {
+  formatPrescriptionCode,
+  formatPrescriptionISTDateTime,
+} from '@/lib/prescriptions/utils'
 import {
   EncounterStatusBadge,
   EncounterTypeBadge,
 } from '@/components/encounters/encounter-badges'
 import { ClinicalEncounterEditor } from '@/components/encounters/encounter-editor-form'
 import { EncounterNursingPanel } from '@/components/nursing/encounter-nursing-panel'
+import { PrescriptionStatusBadge } from '@/components/prescriptions/prescription-status-badge'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,7 +67,7 @@ export default function EncounterDetailPage({ params }: PageProps) {
 }
 
 async function EncounterDetailContent({ params }: PageProps) {
-  await requirePageAuth('/dashboard/doctor/encounters')
+  const user = await requirePageAuth('/dashboard/doctor/encounters')
   const { id } = await params
 
   const encounter = await getEncounterById(id)
@@ -67,21 +76,29 @@ async function EncounterDetailContent({ params }: PageProps) {
     notFound()
   }
 
-  const [priorHistory, nursingContext] = await Promise.all([
-    getPatientConsultationHistory(
-      encounter.patient_id,
-      encounter.encounter_id
-    ).catch(() => []),
-    getEncounterNursingContext(
-      encounter.encounter_id,
-      encounter.patient_id
-    ).catch(() => ({
-      encounterVitals: [],
-      patientVitalsHistory: [],
-      encounterNotes: [],
-      patientNotesHistory: [],
-    })),
-  ])
+  const [priorHistory, nursingContext, encounterPrescriptions] =
+    await Promise.all([
+      getPatientConsultationHistory(
+        encounter.patient_id,
+        encounter.encounter_id
+      ).catch(() => []),
+      getEncounterNursingContext(
+        encounter.encounter_id,
+        encounter.patient_id
+      ).catch(() => ({
+        encounterVitals: [],
+        patientVitalsHistory: [],
+        encounterNotes: [],
+        patientNotesHistory: [],
+      })),
+      getEncounterPrescriptions(encounter.encounter_id).catch(() => []),
+    ])
+
+  const canIssuePrescription =
+    PERMISSIONS.canIssuePrescriptions.includes(user.profile.role) &&
+    encounter.doctor_id === user.id &&
+    encounter.status === 'OPEN' &&
+    (!encounter.admission_id || encounter.admission_status === 'ADMITTED')
 
   return (
     <div className="space-y-6 animate-enter">
@@ -216,6 +233,87 @@ async function EncounterDetailContent({ params }: PageProps) {
         hasLinkedAppointment={Boolean(encounter.appointment_id)}
         hasLinkedAdmission={Boolean(encounter.admission_id)}
       />
+
+      {/* Encounter Prescriptions Section */}
+      <section className="premium-card p-6 space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="premium-icon bg-emerald-50 text-emerald-700">
+              <Pill className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-[#0F172A]">
+                Prescriptions ({encounterPrescriptions.length})
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Clinical prescriptions linked to this encounter (queued for
+                pharmacy dispensing).
+              </p>
+            </div>
+          </div>
+
+          {canIssuePrescription ? (
+            <Link
+              href={`/dashboard/doctor/prescriptions/new?encounter=${encounter.encounter_id}`}
+              className="premium-button inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Create Prescription
+            </Link>
+          ) : (
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-600">
+              {encounter.status !== 'OPEN'
+                ? 'Prescribing closes once encounter is finalized'
+                : 'Doctor-only action'}
+            </span>
+          )}
+        </div>
+
+        {encounterPrescriptions.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border bg-slate-50/70 px-6 py-8 text-center text-xs text-muted-foreground">
+            {canIssuePrescription
+              ? 'No prescriptions have been issued for this consultation yet. Click "Create Prescription" above to prescribe medicines.'
+              : 'No prescriptions were recorded for this consultation.'}
+          </div>
+        ) : (
+          <div className="divide-y rounded-xl border border-border">
+            {encounterPrescriptions.map((rx) => (
+              <div
+                key={rx.prescription_id}
+                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-semibold text-[#0F172A]">
+                      {formatPrescriptionCode(rx.prescription_id)}
+                    </span>
+                    <PrescriptionStatusBadge status={rx.status} />
+                    <span className="text-xs text-muted-foreground">
+                      {formatPrescriptionISTDateTime(rx.created_at)} IST
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-700">
+                    <strong>
+                      {rx.item_count}{' '}
+                      {rx.item_count === 1 ? 'medicine' : 'medicines'}
+                    </strong>{' '}
+                    ({rx.total_quantity} total units)
+                    {rx.notes?.trim() ? ` · ${rx.notes}` : ''}
+                  </p>
+                </div>
+
+                <Link
+                  href={`/dashboard/doctor/prescriptions/${rx.prescription_id}`}
+                  className="premium-button-outline inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  View / Print
+                </Link>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Read-Only Patient Vital Signs & Nursing Notes */}
       <EncounterNursingPanel

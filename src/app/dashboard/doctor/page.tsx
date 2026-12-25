@@ -3,6 +3,7 @@ import { requirePageAuth } from '@/lib/auth/authorization'
 import { getTodayAppointmentStats } from '@/lib/appointments/queries'
 import { getAdmissionStats } from '@/lib/admissions/queries'
 import { getDoctorConsultationStats } from '@/lib/encounters/queries'
+import { getDoctorPrescriptionStats } from '@/lib/prescriptions/queries'
 import { StatCard, ComingSoonCard } from '@/components/dashboard/shell'
 import {
   CalendarDays,
@@ -11,6 +12,7 @@ import {
   CheckCircle2,
   ArrowRight,
   Bed,
+  Pill,
 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -19,17 +21,22 @@ export const metadata = { title: 'Doctor Dashboard' }
 export default async function DoctorDashboardPage() {
   const user = await requirePageAuth('/dashboard/doctor')
 
-  const [consultationStats, fallbackApptStats, fallbackAdmStats] =
-    await Promise.all([
-      getDoctorConsultationStats().catch(() => null),
-      getTodayAppointmentStats(user.id),
-      getAdmissionStats().catch(() => ({
-        activeCount: 0,
-        dischargedCount: 0,
-        transferredCount: 0,
-        totalCount: 0,
-      })),
-    ])
+  const [
+    consultationStats,
+    prescriptionStats,
+    fallbackApptStats,
+    fallbackAdmStats,
+  ] = await Promise.all([
+    getDoctorConsultationStats().catch(() => null),
+    getDoctorPrescriptionStats().catch(() => null),
+    getTodayAppointmentStats(user.id),
+    getAdmissionStats().catch(() => ({
+      activeCount: 0,
+      dischargedCount: 0,
+      transferredCount: 0,
+      totalCount: 0,
+    })),
+  ])
 
   const todayAppointments =
     consultationStats?.todayAppointments ?? fallbackApptStats.activeCount
@@ -38,6 +45,8 @@ export default async function DoctorDashboardPage() {
     consultationStats?.activeAdmissions ?? fallbackAdmStats.activeCount
   const openConsultations = consultationStats?.openEncounters ?? 0
   const completedConsultations = consultationStats?.completedEncounters ?? 0
+  const totalPrescriptions = prescriptionStats?.totalPrescriptions ?? 0
+  const pendingPrescriptions = prescriptionStats?.pendingPrescriptions ?? 0
 
   return (
     <div className="space-y-6">
@@ -49,7 +58,7 @@ export default async function DoctorDashboardPage() {
       </div>
 
       {/* Role-scoped clinical statistics */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
           label="Today's Appointments"
           value={todayAppointments}
@@ -81,12 +90,24 @@ export default async function DoctorDashboardPage() {
           note="In progress"
         />
         <StatCard
-          label="Completed"
+          label="Completed Consultations"
           value={completedConsultations}
           icon={CheckCircle2}
           bg="bg-green-100"
           color="text-green-700"
           note="Finalized encounters"
+        />
+        <StatCard
+          label="Prescriptions Issued"
+          value={prescriptionStats ? totalPrescriptions : '—'}
+          icon={Pill}
+          bg="bg-emerald-100"
+          color="text-emerald-700"
+          note={
+            prescriptionStats
+              ? `${pendingPrescriptions} pending dispensing`
+              : 'Apply migration 026'
+          }
         />
       </div>
 
@@ -185,7 +206,28 @@ export default async function DoctorDashboardPage() {
             </div>
           </div>
 
-          <ComingSoonCard title="Prescriptions" description="Write and review prescriptions for your patients." />
+          <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
+            <div>
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+                <Pill className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-semibold tracking-tight text-card-foreground">
+                Prescriptions
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                Generate clinical prescriptions from the pharmacy catalog and print patient copies.
+              </p>
+            </div>
+            <div className="mt-4">
+              <Link
+                href="/dashboard/doctor/prescriptions"
+                className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+              >
+                Open Prescriptions
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
           <ComingSoonCard title="Lab Orders" description="Order and review diagnostic laboratory tests." />
         </div>
       </div>

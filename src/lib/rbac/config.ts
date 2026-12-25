@@ -210,9 +210,8 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
     },
     {
       label: 'Lab Orders',
-      href: '/dashboard/doctor/lab',
+      href: '/dashboard/doctor/lab-orders',
       icon: FlaskConical,
-      comingSoon: true,
     },
   ],
 
@@ -312,22 +311,19 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       icon: LayoutDashboard,
     },
     {
-      label: 'Pending Orders',
+      label: 'Lab Orders',
       href: '/dashboard/lab/orders',
       icon: ClipboardList,
-      comingSoon: true,
     },
     {
-      label: 'Enter Results',
+      label: 'Results',
       href: '/dashboard/lab/results',
       icon: FlaskConical,
-      comingSoon: true,
     },
     {
-      label: 'Completed Tests',
-      href: '/dashboard/lab/completed',
+      label: 'Test Catalog',
+      href: '/dashboard/lab/tests',
       icon: Activity,
-      comingSoon: true,
     },
   ],
 
@@ -552,6 +548,26 @@ export const PERMISSIONS = {
   canRunLab: [
     'ADMIN',
     'LAB_STAFF',
+  ] as UserRole[],
+
+  canOrderLabTests: [
+    'DOCTOR',
+  ] as UserRole[],
+
+  canProcessLabOrders: [
+    'LAB_STAFF',
+  ] as UserRole[],
+
+  canManageLabCatalog: [
+    'ADMIN',
+  ] as UserRole[],
+
+  canViewLabData: [
+    'ADMIN',
+    'DOCTOR',
+    'LAB_STAFF',
+    'NURSE',
+    'PATIENT',
   ] as UserRole[],
 
   canManageBilling: [

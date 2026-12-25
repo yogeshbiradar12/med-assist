@@ -760,6 +760,71 @@ export type CatalogMedicineOption = Pick<
   | 'requires_prescription'
 >
 
+export type LabDashboardStats = {
+  total_orders: number
+  pending_orders: number
+  in_progress_orders: number
+  completed_orders: number
+  cancelled_orders: number
+  orders_today: number
+  pending_results: number
+  finalized_results_today: number
+  critical_results: number
+  active_tests: number
+}
+
+export type LabOrderSummary = {
+  lab_order_id: string
+  encounter_id: string
+  encounter_type: EncounterType
+  encounter_status: EncounterStatus
+  patient_id: string
+  patient_name: string
+  patient_mrn: string
+  patient_gender: Gender
+  patient_date_of_birth: string
+  ordered_by: string
+  doctor_name: string
+  department_name: string
+  status: LabOrderStatus
+  notes: string | null
+  ordered_at: string
+  updated_at: string
+  test_count: number
+  finalized_count: number
+  pending_count: number
+  critical_count: number
+  test_names: string
+}
+
+export type LabResultDetail = {
+  result_id: string
+  lab_order_id: string
+  order_status: LabOrderStatus
+  ordered_at: string
+  encounter_id: string
+  lab_test_id: string
+  test_name: string
+  test_code: string
+  test_category: string
+  catalog_unit: string | null
+  catalog_normal_range: string | null
+  turnaround_hours: number | null
+  patient_id: string
+  patient_name: string
+  patient_mrn: string
+  ordered_by: string
+  doctor_name: string
+  value: string | null
+  unit: string | null
+  status: LabResultStatus | null
+  interpreted_by: string | null
+  interpreted_by_name: string | null
+  notes: string | null
+  resulted_at: string | null
+  updated_at: string
+}
+
 // ─── Database Schema ───────────────────────────────────────────────────────────
 
 export type Database = {
@@ -1332,6 +1397,89 @@ update_patient: {
           p_items: Json
           p_notes?: string | null
           p_patient_id?: string | null
+        }
+        Returns: string
+      }
+      get_lab_dashboard_stats: {
+        Args: Record<string, never>
+        Returns: LabDashboardStats[]
+      }
+      get_lab_orders: {
+        Args: {
+          p_encounter_id?: string | null
+          p_patient_id?: string | null
+          p_status?: LabOrderStatus | null
+        }
+        Returns: LabOrderSummary[]
+      }
+      get_lab_order_by_id: {
+        Args: {
+          p_lab_order_id: string
+        }
+        Returns: LabOrderSummary[]
+      }
+      get_lab_results: {
+        Args: {
+          p_lab_order_id?: string | null
+          p_patient_id?: string | null
+          p_status?: LabResultStatus | null
+          p_only_finalized?: boolean
+        }
+        Returns: LabResultDetail[]
+      }
+      create_lab_order: {
+        Args: {
+          p_encounter_id: string
+          p_test_ids: string[]
+          p_notes?: string | null
+          p_patient_id?: string | null
+        }
+        Returns: string
+      }
+      update_lab_order_status: {
+        Args: {
+          p_lab_order_id: string
+          p_status: LabOrderStatus
+        }
+        Returns: string
+      }
+      record_lab_result: {
+        Args: {
+          p_lab_result_id: string
+          p_value: string
+          p_status: LabResultStatus
+          p_unit?: string | null
+          p_notes?: string | null
+          p_finalize?: boolean
+        }
+        Returns: string
+      }
+      create_lab_test: {
+        Args: {
+          p_name: string
+          p_code: string
+          p_category: string
+          p_price: number
+          p_description?: string | null
+          p_unit?: string | null
+          p_normal_range?: string | null
+          p_turnaround_hours?: number | null
+          p_is_active?: boolean
+        }
+        Returns: string
+      }
+      update_lab_test: {
+        Args: {
+          p_test_id: string
+          p_name: string
+          p_code: string
+          p_category: string
+          p_price: number
+          p_description?: string | null
+          p_unit?: string | null
+          p_normal_range?: string | null
+          p_turnaround_hours?: number | null
+          p_is_active?: boolean
         }
         Returns: string
       }

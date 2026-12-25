@@ -30,6 +30,8 @@ function revalidateEncounterViews(encounterId?: string) {
   revalidatePath('/dashboard/doctor/encounters')
   revalidatePath('/dashboard/doctor/prescriptions')
   revalidatePath('/dashboard/doctor/prescriptions/new')
+  revalidatePath('/dashboard/doctor/lab-orders')
+  revalidatePath('/dashboard/doctor/lab-orders/new')
   if (encounterId) {
     revalidatePath(`/dashboard/doctor/encounters/${encounterId}`)
   }

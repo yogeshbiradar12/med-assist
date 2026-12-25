@@ -594,6 +594,103 @@ export type DoctorConsultationStats = {
   total_encounters: number
 }
 
+export type NursingDashboardStats = {
+  assigned_department_id: string | null
+  assigned_department_name: string | null
+  active_inpatients: number
+  open_ipd_encounters: number
+  vitals_today: number
+  notes_today: number
+  patients_with_vitals_today: number
+}
+
+export type NurseAssignedPatient = {
+  admission_id: string
+  patient_id: string
+  patient_name: string
+  patient_mrn: string
+  patient_gender: Gender
+  patient_blood_group: string | null
+  patient_allergies: string | null
+  doctor_id: string
+  doctor_name: string
+  ward_id: string
+  ward_name: string
+  ward_floor: string | null
+  department_id: string
+  department_name: string
+  bed_id: string
+  bed_number: string
+  admitted_at: string
+  admission_reason: string
+  admission_status: AdmissionStatus
+  open_encounter_id: string | null
+  open_encounter_started_at: string | null
+  latest_encounter_id: string | null
+  latest_encounter_status: EncounterStatus | null
+  latest_vital_id: string | null
+  latest_vital_recorded_at: string | null
+  latest_temperature_celsius: number | null
+  latest_bp_systolic: number | null
+  latest_bp_diastolic: number | null
+  latest_heart_rate_bpm: number | null
+  latest_respiratory_rate: number | null
+  latest_oxygen_saturation: number | null
+  latest_weight_kg: number | null
+  latest_height_cm: number | null
+  total_vitals_count: number
+  total_notes_count: number
+  latest_note_text: string | null
+  latest_note_at: string | null
+  latest_note_author: string | null
+}
+
+export type PatientVitalSummary = {
+  vital_id: string
+  encounter_id: string
+  encounter_type: EncounterType
+  encounter_status: EncounterStatus
+  admission_id: string | null
+  ward_name: string | null
+  bed_number: string | null
+  patient_id: string
+  patient_name: string
+  patient_mrn: string
+  recorded_by: string
+  recorded_by_name: string
+  recorded_by_role: UserRole
+  temperature_celsius: number | null
+  blood_pressure_systolic: number | null
+  blood_pressure_diastolic: number | null
+  heart_rate_bpm: number | null
+  respiratory_rate: number | null
+  oxygen_saturation: number | null
+  weight_kg: number | null
+  height_cm: number | null
+  notes: string | null
+  recorded_at: string
+  created_at: string
+}
+
+export type NursingNoteSummary = {
+  note_id: string
+  encounter_id: string
+  encounter_type: EncounterType
+  encounter_status: EncounterStatus
+  admission_id: string | null
+  ward_name: string | null
+  bed_number: string | null
+  patient_id: string
+  patient_name: string
+  patient_mrn: string
+  nurse_id: string
+  nurse_name: string
+  nurse_role: UserRole
+  note: string
+  noted_at: string
+  created_at: string
+}
+
 // ─── Database Schema ───────────────────────────────────────────────────────────
 
 export type Database = {
@@ -1085,6 +1182,54 @@ update_patient: {
           p_chief_complaint: string
           p_diagnosis: string
           p_treatment_plan: string
+        }
+        Returns: string
+      }
+      get_nursing_dashboard_stats: {
+        Args: Record<string, never>
+        Returns: NursingDashboardStats[]
+      }
+      get_nurse_assigned_patients: {
+        Args: Record<string, never>
+        Returns: NurseAssignedPatient[]
+      }
+      get_patient_vitals: {
+        Args: {
+          p_encounter_id?: string | null
+          p_patient_id?: string | null
+        }
+        Returns: PatientVitalSummary[]
+      }
+      get_nursing_notes: {
+        Args: {
+          p_encounter_id?: string | null
+          p_patient_id?: string | null
+        }
+        Returns: NursingNoteSummary[]
+      }
+      record_patient_vitals: {
+        Args: {
+          p_encounter_id: string
+          p_patient_id?: string | null
+          p_temperature_celsius?: number | null
+          p_blood_pressure_systolic?: number | null
+          p_blood_pressure_diastolic?: number | null
+          p_heart_rate_bpm?: number | null
+          p_respiratory_rate?: number | null
+          p_oxygen_saturation?: number | null
+          p_weight_kg?: number | null
+          p_height_cm?: number | null
+          p_notes?: string | null
+          p_recorded_at?: string | null
+        }
+        Returns: string
+      }
+      record_nursing_note: {
+        Args: {
+          p_encounter_id: string
+          p_note: string
+          p_patient_id?: string | null
+          p_noted_at?: string | null
         }
         Returns: string
       }

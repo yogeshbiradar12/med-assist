@@ -31,6 +31,10 @@ function revalidateEncounterViews(encounterId?: string) {
   if (encounterId) {
     revalidatePath(`/dashboard/doctor/encounters/${encounterId}`)
   }
+  revalidatePath('/dashboard/nurse')
+  revalidatePath('/dashboard/nurse/patients')
+  revalidatePath('/dashboard/nurse/vitals')
+  revalidatePath('/dashboard/nurse/notes')
   revalidatePath('/dashboard/receptionist')
   revalidatePath('/dashboard/receptionist/appointments')
   revalidatePath('/dashboard/patient')

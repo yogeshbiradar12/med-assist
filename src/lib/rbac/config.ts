@@ -237,13 +237,11 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       label: 'Vitals',
       href: '/dashboard/nurse/vitals',
       icon: Activity,
-      comingSoon: true,
     },
     {
       label: 'Nursing Notes',
       href: '/dashboard/nurse/notes',
       icon: ClipboardList,
-      comingSoon: true,
     },
   ],
 
@@ -516,6 +514,23 @@ export const PERMISSIONS = {
     'DOCTOR',
     'NURSE',
     'PATIENT',
+  ] as UserRole[],
+
+  canRecordVitals: [
+    'ADMIN',
+    'NURSE',
+    'DOCTOR',
+  ] as UserRole[],
+
+  canWriteNursingNotes: [
+    'ADMIN',
+    'NURSE',
+  ] as UserRole[],
+
+  canViewNursingData: [
+    'ADMIN',
+    'DOCTOR',
+    'NURSE',
   ] as UserRole[],
 
   canDispense: [

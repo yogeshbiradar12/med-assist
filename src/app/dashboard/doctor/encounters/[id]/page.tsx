@@ -18,12 +18,14 @@ import {
   getEncounterById,
   getPatientConsultationHistory,
 } from '@/lib/encounters/queries'
+import { getEncounterNursingContext } from '@/lib/nursing/queries'
 import { formatEncounterISTDateTime } from '@/lib/encounters/utils'
 import {
   EncounterStatusBadge,
   EncounterTypeBadge,
 } from '@/components/encounters/encounter-badges'
 import { ClinicalEncounterEditor } from '@/components/encounters/encounter-editor-form'
+import { EncounterNursingPanel } from '@/components/nursing/encounter-nursing-panel'
 
 export const dynamic = 'force-dynamic'
 
@@ -65,10 +67,21 @@ async function EncounterDetailContent({ params }: PageProps) {
     notFound()
   }
 
-  const priorHistory = await getPatientConsultationHistory(
-    encounter.patient_id,
-    encounter.encounter_id
-  ).catch(() => [])
+  const [priorHistory, nursingContext] = await Promise.all([
+    getPatientConsultationHistory(
+      encounter.patient_id,
+      encounter.encounter_id
+    ).catch(() => []),
+    getEncounterNursingContext(
+      encounter.encounter_id,
+      encounter.patient_id
+    ).catch(() => ({
+      encounterVitals: [],
+      patientVitalsHistory: [],
+      encounterNotes: [],
+      patientNotesHistory: [],
+    })),
+  ])
 
   return (
     <div className="space-y-6 animate-enter">
@@ -202,6 +215,16 @@ async function EncounterDetailContent({ params }: PageProps) {
         endedAt={encounter.ended_at}
         hasLinkedAppointment={Boolean(encounter.appointment_id)}
         hasLinkedAdmission={Boolean(encounter.admission_id)}
+      />
+
+      {/* Read-Only Patient Vital Signs & Nursing Notes */}
+      <EncounterNursingPanel
+        encounterId={encounter.encounter_id}
+        patientName={encounter.patient_name}
+        encounterVitals={nursingContext.encounterVitals}
+        patientVitalsHistory={nursingContext.patientVitalsHistory}
+        encounterNotes={nursingContext.encounterNotes}
+        patientNotesHistory={nursingContext.patientNotesHistory}
       />
 
       {/* Authorized Prior Consultation History */}

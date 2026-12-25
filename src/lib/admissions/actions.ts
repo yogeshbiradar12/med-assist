@@ -35,6 +35,8 @@ function revalidateAdmissionViews() {
   revalidatePath('/dashboard/nurse')
   revalidatePath('/dashboard/nurse/wards')
   revalidatePath('/dashboard/nurse/patients')
+  revalidatePath('/dashboard/nurse/vitals')
+  revalidatePath('/dashboard/nurse/notes')
   revalidatePath('/dashboard/patient')
   revalidatePath('/dashboard/patient/admissions')
 }

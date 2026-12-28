@@ -114,51 +114,50 @@ export function EmergencyQueueWorkspace({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
-      <div className="premium-card p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="premium-icon bg-red-100 text-[#DC2626]">
-              <Siren className="h-6 w-6" aria-hidden="true" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
-                Emergency Medicine Finder (EMF)
-              </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Route urgent medicines &amp; medical equipment via automatic
-                nearest-first partner store hopping, or coordinate hospital
-                procurement stock receipt.
-              </p>
-            </div>
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-[#DC2626]">
+            <Siren className="h-5 w-5" aria-hidden="true" />
           </div>
+          <div>
+            <h1 className="text-lg font-bold tracking-tight text-[#0F172A]">
+              Emergency Medicine Finder
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Route urgent shortages to nearby partner stores or coordinate
+              hospital procurement.
+            </p>
+          </div>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {canOpenPartnerSimulator && (
-              <Link
-                href="/dashboard/admin/partner-stores"
-                className="premium-button-outline inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
-              >
-                <Store className="h-4 w-4" />
-                Partner Store Simulator
-              </Link>
-            )}
-            <Button
-              type="button"
-              variant="emergency"
-              onClick={() => setCreateOpen(true)}
+        <div className="flex flex-wrap items-center gap-2">
+          {canOpenPartnerSimulator && (
+            <Link
+              href="/dashboard/admin/partner-stores"
+              className="premium-button-outline inline-flex items-center gap-1.5 px-3 py-2 text-xs"
             >
-              <Plus className="h-4 w-4" />
-              New Emergency Request
-            </Button>
-          </div>
+              <Store className="h-3.5 w-3.5" />
+              Partner Stores
+            </Link>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="emergency"
+            onClick={() => setCreateOpen(true)}
+          >
+            <Plus className="h-4 w-4" />
+            New Emergency Request
+          </Button>
         </div>
       </div>
 
-      {/* KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Compact KPIs */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
+          compact
           label="Active Unresolved"
           value={summary.active_unresolved_count}
           icon={AlertCircle}
@@ -167,22 +166,25 @@ export function EmergencyQueueWorkspace({
           note={`${summary.critical_active_count} critical priority`}
         />
         <StatCard
+          compact
           label="Pending Triage"
           value={summary.pending_count}
           icon={Clock}
           bg="bg-amber-100"
           color="text-amber-700"
-          note="Awaiting supplier confirmation"
+          note="Awaiting store or supplier"
         />
         <StatCard
-          label="Supplier Confirmed"
+          compact
+          label="Confirmed / Accepted"
           value={summary.accepted_count + summary.partially_fulfilled_count}
           icon={AlertTriangle}
           bg="bg-sky-100"
           color="text-sky-700"
-          note="Ready for procurement receipt"
+          note="In progress for collection or receipt"
         />
         <StatCard
+          compact
           label="Fulfilled Requests"
           value={summary.fulfilled_count}
           icon={CheckCircle2}
@@ -534,258 +536,282 @@ function CreateEmergencyRequestModal({
       role="dialog"
       aria-modal="true"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-card shadow-xl animate-enter">
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
-          <h2 className="text-base font-bold text-[#0F172A]">
-            Create Emergency Request (EMF)
-          </h2>
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-xl animate-enter">
+        {/* Sticky Modal Header */}
+        <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-3.5">
+          <div>
+            <h2 className="text-base font-bold text-[#0F172A]">
+              Create Emergency Request
+            </h2>
+            <p className="text-[11px] text-muted-foreground">
+              Choose external partner store pickup or hospital stock procurement.
+            </p>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-muted-foreground hover:bg-muted"
+            aria-label="Close modal"
+            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-6">
-          {/* Fulfillment Mode Selector */}
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold">
-              Fulfillment Mode *
-            </label>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => setFulfillmentMode('NEARBY_STORE_PICKUP')}
-                className={`rounded-xl border p-3 text-left text-xs transition-colors ${
-                  fulfillmentMode === 'NEARBY_STORE_PICKUP'
-                    ? 'border-[#0EA5E9] bg-sky-50 text-sky-950'
-                    : 'border-border bg-background text-muted-foreground hover:bg-slate-50'
-                }`}
+        <form
+          onSubmit={handleSubmit}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
+          {/* Scrollable Form Body */}
+          <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+            {/* Fulfillment Mode Selector */}
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#0F172A]">
+                Fulfillment Mode *
+              </label>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setFulfillmentMode('NEARBY_STORE_PICKUP')}
+                  className={`rounded-xl border p-3 text-left text-xs transition-colors ${
+                    fulfillmentMode === 'NEARBY_STORE_PICKUP'
+                      ? 'border-[#0EA5E9] bg-sky-50 text-sky-950'
+                      : 'border-border bg-background text-muted-foreground hover:bg-slate-50'
+                  }`}
+                >
+                  <p className="font-semibold">Nearby Medical Store Pickup</p>
+                  <p className="mt-0.5 text-[11px]">
+                    Nearest-first partner store hopping. Hospital stock unchanged.
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFulfillmentMode('HOSPITAL_PROCUREMENT')
+                    setItemCategory('MEDICINE')
+                  }}
+                  className={`rounded-xl border p-3 text-left text-xs transition-colors ${
+                    fulfillmentMode === 'HOSPITAL_PROCUREMENT'
+                      ? 'border-[#0F766E] bg-teal-50 text-teal-950'
+                      : 'border-border bg-background text-muted-foreground hover:bg-slate-50'
+                  }`}
+                >
+                  <p className="font-semibold">Hospital Procurement</p>
+                  <p className="mt-0.5 text-[11px]">
+                    Receive stock from a supplier into hospital inventory.
+                  </p>
+                </button>
+              </div>
+            </div>
+
+            {prefill?.rxId && (
+              <div className="rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2.5 text-xs text-teal-900">
+                Linked to Prescription{' '}
+                <strong className="font-mono">
+                  RX-{prefill.rxId.slice(0, 8).toUpperCase()}
+                </strong>{' '}
+                (does not mark prescription as hospital-dispensed).
+              </div>
+            )}
+
+            {error && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800"
               >
-                <p className="font-bold">Nearby Medical Store Pickup</p>
-                <p className="mt-0.5 text-[11px]">
-                  Auto nearest-first hopping to registered partner stores. Never
-                  changes hospital stock.
-                </p>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setFulfillmentMode('HOSPITAL_PROCUREMENT')
-                  setItemCategory('MEDICINE')
-                }}
-                className={`rounded-xl border p-3 text-left text-xs transition-colors ${
+                {error}
+              </div>
+            )}
+
+            {/* Two-Column Item Category & Item Selection */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {fulfillmentMode === 'NEARBY_STORE_PICKUP' && (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                    Item Category *
+                  </label>
+                  <select
+                    value={itemCategory}
+                    onChange={(e) => {
+                      const nextCat = e.target.value as EmergencyItemCategory
+                      setItemCategory(nextCat)
+                      const firstEquip = equipmentCatalog.find(
+                        (i) => i.category === nextCat
+                      )
+                      if (firstEquip) setEquipmentId(firstEquip.id)
+                    }}
+                    disabled={Boolean(prefill?.rxId)}
+                    className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
+                  >
+                    <option value="MEDICINE">Medicine</option>
+                    <option value="MEDICAL_EQUIPMENT">Medical Equipment</option>
+                    <option value="MEDICAL_SUPPLIES">Medical Supplies</option>
+                  </select>
+                </div>
+              )}
+
+              <div
+                className={
                   fulfillmentMode === 'HOSPITAL_PROCUREMENT'
-                    ? 'border-[#0F766E] bg-teal-50 text-teal-950'
-                    : 'border-border bg-background text-muted-foreground hover:bg-slate-50'
-                }`}
-              >
-                <p className="font-bold">Hospital Procurement</p>
-                <p className="mt-0.5 text-[11px]">
-                  Confirm supplier &amp; receive stock directly into MED ASSIST
-                  hospital inventory.
-                </p>
-              </button>
-            </div>
-          </div>
-
-          {prefill?.rxId && (
-            <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-xs text-teal-900">
-              Linked to Prescription{' '}
-              <strong className="font-mono">
-                RX-{prefill.rxId.slice(0, 8).toUpperCase()}
-              </strong>{' '}
-              (revalidated server-side; does not mark the prescription as
-              hospital-dispensed).
-            </div>
-          )}
-
-          {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
-              {error}
-            </div>
-          )}
-
-          {/* Item Category Selector (for Nearby Store Pickup) */}
-          {fulfillmentMode === 'NEARBY_STORE_PICKUP' && (
-            <div>
-              <label className="mb-1 block text-xs font-semibold">
-                Item Category *
-              </label>
-              <select
-                value={itemCategory}
-                onChange={(e) => {
-                  const nextCat = e.target.value as EmergencyItemCategory
-                  setItemCategory(nextCat)
-                  const firstEquip = equipmentCatalog.find(
-                    (i) => i.category === nextCat
-                  )
-                  if (firstEquip) setEquipmentId(firstEquip.id)
-                }}
-                disabled={Boolean(prefill?.rxId)}
-                className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
-              >
-                <option value="MEDICINE">Medicine (Verified Catalog)</option>
-                <option value="MEDICAL_EQUIPMENT">
-                  Medical Equipment (Preview Catalog)
-                </option>
-                <option value="MEDICAL_SUPPLIES">
-                  Medical Supplies (Preview Catalog)
-                </option>
-              </select>
-            </div>
-          )}
-
-          {itemCategory === 'MEDICINE' ? (
-            <div>
-              <label className="mb-1 block text-xs font-semibold">
-                Active Medicine *
-              </label>
-              <select
-                required
-                value={medicineId}
-                onChange={(e) => setMedicineId(e.target.value)}
-                className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
-              >
-                {activeMedicines.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name} ({m.usable_stock} {m.unit} hospital usable
-                    {m.requires_prescription ? ' · Rx' : ''})
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : (
-            <div>
-              <label className="mb-1 block text-xs font-semibold">
-                Equipment / Supply Item (Preview Catalog) *
-              </label>
-              <select
-                required
-                value={
-                  filteredEquipment.some((i) => i.id === equipmentId)
-                    ? equipmentId
-                    : (filteredEquipment[0]?.id ?? '')
+                    ? 'sm:col-span-2'
+                    : ''
                 }
-                onChange={(e) => setEquipmentId(e.target.value)}
-                className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
               >
-                {filteredEquipment.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} ({item.unit})
-                  </option>
-                ))}
-              </select>
+                {itemCategory === 'MEDICINE' ? (
+                  <>
+                    <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                      Active Medicine *
+                    </label>
+                    <select
+                      required
+                      value={medicineId}
+                      onChange={(e) => setMedicineId(e.target.value)}
+                      className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
+                    >
+                      {activeMedicines.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} ({m.usable_stock} {m.unit} usable
+                          {m.requires_prescription ? ' · Rx' : ''})
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                ) : (
+                  <>
+                    <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                      Equipment / Supply Item *
+                    </label>
+                    <select
+                      required
+                      value={
+                        filteredEquipment.some((i) => i.id === equipmentId)
+                          ? equipmentId
+                          : (filteredEquipment[0]?.id ?? '')
+                      }
+                      onChange={(e) => setEquipmentId(e.target.value)}
+                      className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
+                    >
+                      {filteredEquipment.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name} ({item.unit})
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                )}
+              </div>
             </div>
-          )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold">
-                Quantity Needed *
-              </label>
-              <input
-                type="number"
-                min={1}
-                step={1}
-                required
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold">
-                Priority *
-              </label>
-              <select
-                value={priority}
-                onChange={(e) =>
-                  setPriority(e.target.value as EmergencyPriority)
-                }
-                className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
-              >
-                <option value="CRITICAL">Critical</option>
-                <option value="HIGH">High</option>
-                <option value="MEDIUM">Medium</option>
-                <option value="LOW">Low</option>
-              </select>
-            </div>
-          </div>
-
-          {fulfillmentMode === 'NEARBY_STORE_PICKUP' && (
-            <div className="grid gap-3 sm:grid-cols-3">
+            {/* Two-Column Quantity & Priority */}
+            <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold">
-                  Radius (km)
+                <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                  Quantity Needed *
                 </label>
                 <input
                   type="number"
                   min={1}
-                  max={50}
                   step={1}
-                  value={searchRadiusKm}
-                  onChange={(e) => setSearchRadiusKm(e.target.value)}
+                  required
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
                   className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold">
-                  Timeout (sec)
+                <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                  Priority *
                 </label>
-                <input
-                  type="number"
-                  min={15}
-                  max={600}
-                  step={15}
-                  value={timeoutSeconds}
-                  onChange={(e) => setTimeoutSeconds(e.target.value)}
+                <select
+                  value={priority}
+                  onChange={(e) =>
+                    setPriority(e.target.value as EmergencyPriority)
+                  }
                   className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold">
-                  Attendant (Optional)
-                </label>
-                <input
-                  type="text"
-                  maxLength={120}
-                  value={attendantName}
-                  onChange={(e) => setAttendantName(e.target.value)}
-                  placeholder="Preview metadata"
-                  className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
-                />
+                >
+                  <option value="CRITICAL">Critical</option>
+                  <option value="HIGH">High</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="LOW">Low</option>
+                </select>
               </div>
             </div>
-          )}
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold">
-              Clinical / Operational Reason (min 10 chars) *
-            </label>
-            <textarea
-              rows={3}
-              required
-              minLength={10}
-              maxLength={1000}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Explain why urgent sourcing is required..."
-              className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
-            />
+            {fulfillmentMode === 'NEARBY_STORE_PICKUP' && (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                      Search Radius (km)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      step={1}
+                      value={searchRadiusKm}
+                      onChange={(e) => setSearchRadiusKm(e.target.value)}
+                      className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                      Store Response Timeout (sec)
+                    </label>
+                    <input
+                      type="number"
+                      min={15}
+                      max={600}
+                      step={15}
+                      value={timeoutSeconds}
+                      onChange={(e) => setTimeoutSeconds(e.target.value)}
+                      className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                    Authorized Attendant Name (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={attendantName}
+                    onChange={(e) => setAttendantName(e.target.value)}
+                    placeholder="Optional name of attendant collecting the order"
+                    className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
+                  />
+                </div>
+              </>
+            )}
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                Clinical / Operational Reason (min 10 chars) *
+              </label>
+              <textarea
+                rows={3}
+                required
+                minLength={10}
+                maxLength={1000}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Explain why urgent sourcing is required..."
+                className="premium-input w-full border border-input bg-background px-3 py-2 text-sm outline-none"
+              />
+            </div>
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-border pt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
+          {/* Sticky Modal Footer */}
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border bg-slate-50/70 px-5 py-3.5">
+            <Button type="button" variant="outline" size="sm" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" variant="emergency" disabled={saving}>
+            <Button type="submit" size="sm" variant="emergency" disabled={saving}>
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               {fulfillmentMode === 'NEARBY_STORE_PICKUP'
                 ? 'Start Nearest-Store Search'
-                : 'Submit Procurement Request'}
+                : 'Create Procurement Request'}
             </Button>
           </div>
         </form>

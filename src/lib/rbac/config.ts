@@ -116,6 +116,7 @@ export type NavItem = {
   label: string
   href: string
   icon: React.ComponentType<{ className?: string }>
+  section?: string
   badge?: string
   disabled?: boolean
   comingSoon?: boolean
@@ -287,36 +288,43 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       label: 'Prescription Dispensing',
       href: '/dashboard/pharmacist/dispensing',
       icon: ClipboardCheck,
+      section: 'PHARMACY OPERATIONS',
     },
     {
       label: 'Emergency Medicine Finder',
       href: '/dashboard/pharmacist/emergency',
       icon: AlertCircle,
+      section: 'PHARMACY OPERATIONS',
     },
     {
       label: 'Medicine Catalog',
       href: '/dashboard/pharmacist/inventory?tab=catalog',
       icon: Pill,
+      section: 'INVENTORY MANAGEMENT',
     },
     {
       label: 'Inventory Batches',
       href: '/dashboard/pharmacist/inventory?tab=batches',
       icon: Boxes,
+      section: 'INVENTORY MANAGEMENT',
     },
     {
       label: 'Receive Stock',
       href: '/dashboard/pharmacist/inventory?tab=batches&action=receive',
       icon: PackagePlus,
+      section: 'INVENTORY MANAGEMENT',
     },
     {
       label: 'Stock Transactions',
       href: '/dashboard/pharmacist/inventory?tab=transactions',
       icon: ArrowLeftRight,
+      section: 'INVENTORY MANAGEMENT',
     },
     {
       label: 'Suppliers',
       href: '/dashboard/pharmacist/suppliers',
       icon: Users,
+      section: 'SUPPLIER MANAGEMENT',
     },
   ],
 

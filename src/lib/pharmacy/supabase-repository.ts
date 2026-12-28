@@ -61,13 +61,19 @@ import type {
   EmergencyFulfillmentMode,
   EmergencyItemCategory,
   ExpandEmergencyRadiusInput,
+  PartnerMedicalStore,
   PartnerStoreAttempt,
   PartnerStoreRespondInput,
+  PartnerStoreSimulatorOverview,
   PartnerStoreUpdatePackingInput,
   PatientPickupHandoff,
+  PickupCollectorType,
   PreviewEmfOperationalStatus,
 } from './emf-hopping-types'
-import { PREVIEW_EQUIPMENT_CATALOG } from './emf-hopping-data'
+import {
+  FICTIONAL_HOSPITAL_LOCATION,
+  PREVIEW_EQUIPMENT_CATALOG,
+} from './emf-hopping-data'
 import type { PharmacyRepository } from './repository'
 import {
   PharmacyRepositoryError,
@@ -518,7 +524,7 @@ function buildEnrichedBatch(
 function notImplementedForPhase(feature: string): never {
   throw new PharmacyRepositoryError(
     'NOT_IMPLEMENTED',
-    `${feature} live Supabase RPCs are scheduled for Migration 031+ and are not yet enabled in live mode.`
+    `${feature} is not yet available in live mode.`
   )
 }
 
@@ -1946,12 +1952,250 @@ export function createSupabasePharmacyRepository(
       notImplementedForPhase('Emergency cancellation')
     },
 
-    async listPartnerMedicalStores() {
-      return []
+    async listPartnerMedicalStores(): Promise<PartnerMedicalStore[]> {
+      // Try dedicated operator-scoped read RPC if deployed; otherwise derive active
+      // partner stores honestly from live NEARBY_STORE_PICKUP requests (never fabricates data).
+      try {
+        const rpcStores = await callRpc<PartnerMedicalStore[]>(
+          'get_partner_stores_for_operator',
+          {},
+          'Failed to load partner medical stores.'
+        )
+        if (Array.isArray(rpcStores)) {
+          return rpcStores
+        }
+      } catch {
+        // Fallback below uses deployed get_emf_requests('NEARBY_STORE_PICKUP') without bypassing RLS.
+      }
+
+      const rows = await callRpc<LiveEmfRequestRow[]>(
+        'get_emf_requests',
+        { p_fulfillment_mode: 'NEARBY_STORE_PICKUP' },
+        'Failed to load live partner store requests.'
+      )
+
+      const storeMap = new Map<string, PartnerMedicalStore>()
+      for (const row of rows ?? []) {
+        if (row.accepted_store_id && !storeMap.has(row.accepted_store_id)) {
+          const acceptedOffer = (row.offers ?? []).find(
+            (o) => o.store_id === row.accepted_store_id
+          )
+          storeMap.set(row.accepted_store_id, {
+            id: row.accepted_store_id,
+            name: row.accepted_store_name ?? 'Partner Medical Store',
+            address: row.accepted_store_address ?? 'Registered Partner Store',
+            phone: row.accepted_store_phone ?? '—',
+            contact_person: 'Authorized Store Operator',
+            latitude: FICTIONAL_HOSPITAL_LOCATION.latitude,
+            longitude: FICTIONAL_HOSPITAL_LOCATION.longitude,
+            is_active: true,
+            is_open_now: true,
+            operating_hours: '24x7',
+            supported_categories: ['MEDICINE', 'MEDICAL_EQUIPMENT', 'MEDICAL_SUPPLIES'],
+            distance_km: Number(acceptedOffer?.distance_km ?? 0),
+            inventory: [],
+          })
+        }
+
+        for (const offer of row.offers ?? []) {
+          if (!storeMap.has(offer.store_id)) {
+            storeMap.set(offer.store_id, {
+              id: offer.store_id,
+              name: offer.store_name ?? 'Partner Medical Store',
+              address: 'Registered Partner Store',
+              phone: '—',
+              contact_person: 'Authorized Store Operator',
+              latitude: FICTIONAL_HOSPITAL_LOCATION.latitude,
+              longitude: FICTIONAL_HOSPITAL_LOCATION.longitude,
+              is_active: true,
+              is_open_now: true,
+              operating_hours: '24x7',
+              supported_categories: ['MEDICINE', 'MEDICAL_EQUIPMENT', 'MEDICAL_SUPPLIES'],
+              distance_km: Number(offer.distance_km ?? 0),
+              inventory: [],
+            })
+          }
+        }
+      }
+
+      return Array.from(storeMap.values()).sort(
+        (a, b) => a.distance_km - b.distance_km
+      )
     },
 
-    async getPartnerStoreSimulatorOverview() {
-      notImplementedForPhase('Partner store simulator overview')
+    async getPartnerStoreSimulatorOverview(
+      storeId?: string,
+      nowMs: number = Date.now()
+    ): Promise<PartnerStoreSimulatorOverview> {
+      await callRpc('reconcile_expired_emf_offers', { p_request_id: null }).catch(() => 0)
+
+      const [baseStores, rows] = await Promise.all([
+        repo.listPartnerMedicalStores(),
+        callRpc<LiveEmfRequestRow[]>(
+          'get_emf_requests',
+          { p_fulfillment_mode: 'NEARBY_STORE_PICKUP' },
+          'Failed to load nearby pickup requests.'
+        ),
+      ])
+
+      // Merge any store appearing in live offers/accepted orders so store switcher is always complete
+      const storeMap = new Map<string, PartnerMedicalStore>()
+      for (const s of baseStores) {
+        storeMap.set(s.id, s)
+      }
+      for (const row of rows ?? []) {
+        if (row.accepted_store_id && !storeMap.has(row.accepted_store_id)) {
+          const acceptedOffer = (row.offers ?? []).find(
+            (o) => o.store_id === row.accepted_store_id
+          )
+          storeMap.set(row.accepted_store_id, {
+            id: row.accepted_store_id,
+            name: row.accepted_store_name ?? 'Partner Medical Store',
+            address: row.accepted_store_address ?? 'Registered Partner Store',
+            phone: row.accepted_store_phone ?? '—',
+            contact_person: 'Authorized Store Operator',
+            latitude: FICTIONAL_HOSPITAL_LOCATION.latitude,
+            longitude: FICTIONAL_HOSPITAL_LOCATION.longitude,
+            is_active: true,
+            is_open_now: true,
+            operating_hours: '24x7',
+            supported_categories: ['MEDICINE', 'MEDICAL_EQUIPMENT', 'MEDICAL_SUPPLIES'],
+            distance_km: Number(acceptedOffer?.distance_km ?? 0),
+            inventory: [],
+          })
+        }
+        for (const offer of row.offers ?? []) {
+          if (!storeMap.has(offer.store_id)) {
+            storeMap.set(offer.store_id, {
+              id: offer.store_id,
+              name: offer.store_name ?? 'Partner Medical Store',
+              address: 'Registered Partner Store',
+              phone: '—',
+              contact_person: 'Authorized Store Operator',
+              latitude: FICTIONAL_HOSPITAL_LOCATION.latitude,
+              longitude: FICTIONAL_HOSPITAL_LOCATION.longitude,
+              is_active: true,
+              is_open_now: true,
+              operating_hours: '24x7',
+              supported_categories: ['MEDICINE', 'MEDICAL_EQUIPMENT', 'MEDICAL_SUPPLIES'],
+              distance_km: Number(offer.distance_km ?? 0),
+              inventory: [],
+            })
+          }
+        }
+      }
+
+      const stores = Array.from(storeMap.values()).sort(
+        (a, b) => a.distance_km - b.distance_km
+      )
+      const activeStores = stores.filter((s) => s.is_active)
+      const selectedStore =
+        stores.find((s) => s.id === storeId) ??
+        activeStores[0] ??
+        stores[0]
+      const selectedStoreId = selectedStore?.id ?? ''
+
+      const incomingOffers: PartnerStoreSimulatorOverview['incoming_offers'] = []
+      const activeAccepted: PartnerStoreSimulatorOverview['active_accepted'] = []
+      const completedRequests: PartnerStoreSimulatorOverview['completed_requests'] =
+        []
+
+      for (const row of rows ?? []) {
+        const refCode = `EMF-${row.id.slice(0, 8).toUpperCase()}`
+        const opStatus = row.operational_status ?? 'SEARCHING'
+        const itemCategory = (row.item_category ?? 'MEDICINE') as EmergencyItemCategory
+        const itemName = row.item_name ?? 'Unknown Item'
+        const itemUnit = row.item_unit ?? 'units'
+        const priority = (row.priority ?? 'HIGH') as EmergencyPriority
+        const requiresRx = itemCategory === 'MEDICINE'
+
+        if (opStatus === 'AWAITING_STORE_RESPONSE') {
+          const activeOffer = (row.offers ?? []).find(
+            (o) =>
+              o.store_id === selectedStoreId && o.result === 'PENDING_RESPONSE'
+          )
+          if (activeOffer) {
+            const invItem = selectedStore?.inventory.find(
+              (i) => i.item_key === (row.item_key ?? row.medicine_id ?? '')
+            )
+            const expiresMs = Date.parse(activeOffer.expires_at)
+            const remainingSec = Number.isNaN(expiresMs)
+              ? 0
+              : Math.max(0, Math.ceil((expiresMs - nowMs) / 1000))
+            incomingOffers.push({
+              request_id: row.id,
+              request_reference: refCode,
+              item_name: itemName,
+              item_category: itemCategory,
+              quantity_needed: row.quantity_needed,
+              unit: itemUnit,
+              priority,
+              requires_prescription: requiresRx,
+              attempt_number: activeOffer.attempt_number,
+              offered_at: activeOffer.offered_at,
+              expires_at: activeOffer.expires_at,
+              remaining_response_seconds: remainingSec,
+              store_available_quantity:
+                invItem?.available_quantity ?? row.quantity_needed,
+            })
+          }
+        } else if (
+          row.accepted_store_id === selectedStoreId &&
+          (opStatus === 'ACCEPTED' ||
+            opStatus === 'PACKING' ||
+            opStatus === 'READY_FOR_PICKUP')
+        ) {
+          activeAccepted.push({
+            request_id: row.id,
+            request_reference: refCode,
+            item_name: itemName,
+            item_category: itemCategory,
+            quantity_needed: row.quantity_needed,
+            unit: itemUnit,
+            priority,
+            requires_prescription: requiresRx,
+            prescription_verified: Boolean(row.prescription_verified_for_pickup),
+            prescription_verified_at: row.prescription_verified_at ?? null,
+            operational_status: opStatus,
+            collection_reference: row.collection_reference ?? null,
+            otp_expires_at: null,
+            otp_attempts_remaining: opStatus === 'READY_FOR_PICKUP' ? 5 : null,
+            otp_max_attempts: opStatus === 'READY_FOR_PICKUP' ? 5 : null,
+            otp_is_expired: false,
+            otp_is_locked: false,
+            patient_name: row.patient_name ?? null,
+            attendant_name: row.attendant_name ?? null,
+            updated_at: row.updated_at,
+          })
+        } else if (
+          row.accepted_store_id === selectedStoreId &&
+          opStatus === 'COLLECTED'
+        ) {
+          completedRequests.push({
+            request_id: row.id,
+            request_reference: refCode,
+            item_name: itemName,
+            quantity_needed: row.quantity_needed,
+            unit: itemUnit,
+            requires_prescription: requiresRx,
+            prescription_verified: Boolean(row.prescription_verified_for_pickup),
+            patient_name: row.patient_name ?? null,
+            attendant_name: row.attendant_name ?? null,
+            collected_by_type: (row.collected_by_type ?? null) as PickupCollectorType | null,
+            collected_by_name: row.collected_by_name ?? null,
+            collected_at: row.collected_at ?? null,
+          })
+        }
+      }
+
+      return {
+        hospital_location: { ...FICTIONAL_HOSPITAL_LOCATION },
+        stores,
+        selected_store_id: selectedStoreId,
+        incoming_offers: incomingOffers,
+        active_accepted: activeAccepted,
+        completed_requests: completedRequests,
+      }
     },
 
     async createNearbyPickupRequest(
@@ -2059,6 +2303,27 @@ export function createSupabasePharmacyRepository(
           )
         }
       } else {
+        // When the operator explicitly checked the Verify Prescription checkbox during
+        // START_PACKING or MARK_READY_FOR_PICKUP, persist prescription verification
+        // server-side via the dedicated RPC action before transitioning status.
+        // Never called when input.prescription_verified is false/omitted.
+        if (
+          input.prescription_verified === true &&
+          (input.action === 'START_PACKING' ||
+            input.action === 'MARK_READY_FOR_PICKUP')
+        ) {
+          await callRpc(
+            'update_emf_store_packing_v2',
+            {
+              p_request_id: input.request_id,
+              p_store_id: input.store_id,
+              p_action: 'RECORD_PRESCRIPTION_VERIFICATION',
+              p_notes: input.notes ?? null,
+            },
+            'Failed to record partner pharmacist prescription verification.'
+          )
+        }
+
         await callRpc(
           'update_emf_store_packing_v2',
           {

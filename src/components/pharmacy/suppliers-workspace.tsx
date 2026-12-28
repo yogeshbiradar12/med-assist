@@ -157,55 +157,56 @@ export function SuppliersWorkspace({
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="premium-card p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="premium-icon bg-[#0F766E]/10 text-[#0F766E]">
-              <Building2 className="h-6 w-6" aria-hidden="true" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
-                Supplier Management
-              </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Maintain verified hospital suppliers, pricing, lead times, and
-                manually maintained medicine availability (not real-time
-                external API stock).
-              </p>
-            </div>
+    <div className="space-y-5">
+      {/* Compact Header */}
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F766E]/10 text-[#0F766E]">
+            <Building2 className="h-5 w-5" aria-hidden="true" />
           </div>
-
-          <Button
-            type="button"
-            onClick={() =>
-              setSupplierModal({ open: true, mode: 'create', supplier: null })
-            }
-          >
-            <Plus className="h-4 w-4" />
-            Add Supplier
-          </Button>
+          <div>
+            <h1 className="text-lg font-bold tracking-tight text-[#0F172A]">
+              Supplier Management
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              Hospital suppliers, medicine catalog listings, pricing, and
+              manually confirmed availability.
+            </p>
+          </div>
         </div>
+
+        <Button
+          type="button"
+          size="sm"
+          onClick={() =>
+            setSupplierModal({ open: true, mode: 'create', supplier: null })
+          }
+        >
+          <Plus className="h-4 w-4" />
+          Add Supplier
+        </Button>
       </div>
 
-      {/* KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Compact KPIs */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
+          compact
           label="Total Suppliers"
           value={summary.total_suppliers}
           icon={Users}
           note={`${summary.inactive_suppliers} inactive`}
         />
         <StatCard
+          compact
           label="Active Suppliers"
           value={summary.active_suppliers}
           icon={CheckCircle2}
           bg="bg-emerald-100"
           color="text-emerald-700"
-          note="Eligible for EMF matching"
+          note="Eligible for procurement"
         />
         <StatCard
+          compact
           label="Active Catalog Listings"
           value={summary.total_active_listings}
           icon={Pill}
@@ -214,6 +215,7 @@ export function SuppliersWorkspace({
           note="Across active suppliers"
         />
         <StatCard
+          compact
           label="Availability Source"
           value="Manual"
           icon={Building2}

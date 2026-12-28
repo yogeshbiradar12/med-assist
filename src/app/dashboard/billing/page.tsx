@@ -46,14 +46,25 @@ export default async function BillingDashboardPage() {
         </p>
       </div>
 
-      {/* ─── MOCK PREVIEW MODE ────────────────────────────────────────────── */}
-      {data.mode === 'mock' && (
+      {/* ─── LIVE OR MOCK READY STATE ─────────────────────────────────────── */}
+      {data.status === 'error' && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900"
+        >
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]" />
+          <span>{data.message}</span>
+        </div>
+      )}
+
+      {data.status === 'ready' && (
         <>
-          <BillingPreviewBanner />
+          {data.mode === 'mock' && <BillingPreviewBanner />}
 
           {/* Interactive Invoice Count KPIs */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
+              compact
               label="Total Invoices"
               value={data.summary.total_invoices}
               icon={FileText}
@@ -61,6 +72,7 @@ export default async function BillingDashboardPage() {
               href="/dashboard/billing/invoices"
             />
             <StatCard
+              compact
               label="Outstanding Invoices"
               value={data.summary.outstanding_invoices_count}
               icon={AlertCircle}
@@ -74,6 +86,7 @@ export default async function BillingDashboardPage() {
               }
             />
             <StatCard
+              compact
               label="Partially Paid"
               value={data.summary.partially_paid_count}
               icon={Clock}
@@ -83,6 +96,7 @@ export default async function BillingDashboardPage() {
               href="/dashboard/billing/invoices?status=PARTIALLY_PAID"
             />
             <StatCard
+              compact
               label="Fully Paid"
               value={data.summary.paid_count}
               icon={CheckCircle2}
@@ -94,8 +108,9 @@ export default async function BillingDashboardPage() {
           </div>
 
           {/* Interactive Financial Totals KPIs */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
+              compact
               label="Total Invoiced"
               value={formatINR(data.summary.total_invoiced_amount)}
               icon={IndianRupee}
@@ -105,6 +120,7 @@ export default async function BillingDashboardPage() {
               href="/dashboard/billing/invoices"
             />
             <StatCard
+              compact
               label="Payments Received"
               value={formatINR(data.summary.total_payments_received)}
               icon={CreditCard}
@@ -114,6 +130,7 @@ export default async function BillingDashboardPage() {
               href="/dashboard/billing/payments"
             />
             <StatCard
+              compact
               label="Outstanding Balance"
               value={formatINR(data.summary.outstanding_balance)}
               icon={AlertTriangle}
@@ -123,6 +140,7 @@ export default async function BillingDashboardPage() {
               href="/dashboard/billing/payments?action=record"
             />
             <StatCard
+              compact
               label="Today's Collections (IST)"
               value={formatINR(data.summary.todays_collections_ist)}
               icon={Activity}
@@ -200,31 +218,37 @@ export default async function BillingDashboardPage() {
                 </Link>
               </div>
               <div className="divide-y divide-border">
-                {data.recentInvoices.map((inv) => (
-                  <Link
-                    key={inv.id}
-                    href={`/dashboard/billing/invoices/${inv.id}`}
-                    className="flex items-center justify-between gap-3 px-5 py-3.5 text-xs transition-colors hover:bg-slate-50/70"
-                  >
-                    <div>
-                      <p className="font-mono font-semibold text-[#0F172A]">
-                        {inv.invoice_number}
-                      </p>
-                      <p className="mt-0.5 text-muted-foreground">
-                        {inv.patient_name} ·{' '}
-                        {formatBillingISTDate(inv.created_at)}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold tabular-nums text-[#0F172A]">
-                        {formatINR(inv.total)}
-                      </p>
-                      <div className="mt-1">
-                        <InvoiceStatusBadge status={inv.status} />
+                {data.recentInvoices.length === 0 ? (
+                  <p className="px-5 py-8 text-center text-xs text-muted-foreground">
+                    No invoices created yet.
+                  </p>
+                ) : (
+                  data.recentInvoices.map((inv) => (
+                    <Link
+                      key={inv.id}
+                      href={`/dashboard/billing/invoices/${inv.id}`}
+                      className="flex items-center justify-between gap-3 px-5 py-3.5 text-xs transition-colors hover:bg-slate-50/70"
+                    >
+                      <div>
+                        <p className="font-mono font-semibold text-[#0F172A]">
+                          {inv.invoice_number}
+                        </p>
+                        <p className="mt-0.5 text-muted-foreground">
+                          {inv.patient_name} ·{' '}
+                          {formatBillingISTDate(inv.created_at)}
+                        </p>
                       </div>
-                    </div>
-                  </Link>
-                ))}
+                      <div className="text-right">
+                        <p className="font-bold tabular-nums text-[#0F172A]">
+                          {formatINR(inv.total)}
+                        </p>
+                        <div className="mt-1">
+                          <InvoiceStatusBadge status={inv.status} />
+                        </div>
+                      </div>
+                    </Link>
+                  ))
+                )}
               </div>
             </section>
 
@@ -241,106 +265,40 @@ export default async function BillingDashboardPage() {
                 </Link>
               </div>
               <div className="divide-y divide-border">
-                {data.recentPayments.map((pay) => (
-                  <div
-                    key={pay.id}
-                    className="flex items-center justify-between gap-3 px-5 py-3.5 text-xs"
-                  >
-                    <div>
-                      <p className="font-semibold text-[#0F172A]">
-                        {pay.patient_name}{' '}
-                        <span className="font-mono text-muted-foreground">
-                          ({pay.invoice_number})
-                        </span>
-                      </p>
-                      <p className="mt-0.5 text-muted-foreground">
-                        {formatBillingISTDateTime(pay.paid_at)} IST
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-bold tabular-nums text-emerald-700">
-                        {formatINR(pay.amount)}
-                      </p>
-                      <div className="mt-1">
-                        <PaymentMethodBadge method={pay.payment_method} />
+                {data.recentPayments.length === 0 ? (
+                  <p className="px-5 py-8 text-center text-xs text-muted-foreground">
+                    No payments recorded yet.
+                  </p>
+                ) : (
+                  data.recentPayments.map((pay) => (
+                    <div
+                      key={pay.id}
+                      className="flex items-center justify-between gap-3 px-5 py-3.5 text-xs"
+                    >
+                      <div>
+                        <p className="font-semibold text-[#0F172A]">
+                          {pay.patient_name}{' '}
+                          <span className="font-mono text-muted-foreground">
+                            ({pay.invoice_number})
+                          </span>
+                        </p>
+                        <p className="mt-0.5 text-muted-foreground">
+                          {formatBillingISTDateTime(pay.paid_at)} IST
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-bold tabular-nums text-emerald-700">
+                          {formatINR(pay.amount)}
+                        </p>
+                        <div className="mt-1">
+                          <PaymentMethodBadge method={pay.payment_method} />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </section>
-          </div>
-        </>
-      )}
-
-      {/* ─── LIVE / NON-MOCK MODE (FAIL-CLOSED, NO MOCK FALLBACK) ─────────── */}
-      {data.mode === 'live' && (
-        <>
-          {data.stats.hasQueryError && (
-            <div
-              role="alert"
-              className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800"
-            >
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-              <span>Some live billing statistics are currently unavailable.</span>
-            </div>
-          )}
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              label="Draft Invoices"
-              value={data.stats.draftInvoices ?? 'Unavailable'}
-              icon={FileText}
-              href="/dashboard/billing/invoices?status=DRAFT"
-            />
-            <StatCard
-              label="Pending Payments"
-              value={data.stats.pendingPayments ?? 'Unavailable'}
-              icon={AlertCircle}
-              bg="bg-orange-100"
-              color="text-orange-700"
-              note="Issued / partially paid / overdue"
-              href="/dashboard/billing/payments"
-            />
-            <StatCard
-              label="Paid Today (IST)"
-              value={data.stats.paidToday ?? 'Unavailable'}
-              icon={CreditCard}
-              bg="bg-green-100"
-              color="text-green-700"
-              href="/dashboard/billing/invoices?status=PAID"
-            />
-            <StatCard
-              label="Live Billing RPCs"
-              value="Pending"
-              icon={Activity}
-              bg="bg-sky-100"
-              color="text-sky-700"
-              note="Awaiting migration 027+"
-            />
-          </div>
-
-          <div
-            role="status"
-            className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700"
-          >
-            <p className="font-semibold text-[#0F172A]">
-              Live Billing Write &amp; Payment RPCs Pending Supabase Integration
-            </p>
-            <p className="mt-1">
-              Invoice creation and payment recording require coordinated
-              Supabase RPCs (027+).
-              {data.isDevelopment && (
-                <>
-                  {' '}
-                  For local fictional preview, add{' '}
-                  <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px]">
-                    BILLING_MOCK_MODE=true
-                  </code>{' '}
-                  to <code>.env.local</code> and restart the dev server.
-                </>
-              )}
-            </p>
           </div>
         </>
       )}

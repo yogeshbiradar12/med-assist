@@ -72,18 +72,11 @@ async function PartnerStoreSimulatorContent({ searchParams }: PageProps) {
         >
           <div className="flex items-start gap-3">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <h1 className="text-lg font-bold text-[#0F172A]">
-                Partner Medical Store Simulator Unavailable
+                Partner Medical Store Workspace Unavailable
               </h1>
               <p className="text-sm text-muted-foreground">{result.reason}</p>
-              {result.isDevelopment && (
-                <p className="rounded-lg border border-amber-200 bg-white/80 px-3 py-2 font-mono text-xs text-amber-950">
-                  Local development preview: add{' '}
-                  <strong>PHARMACY_MOCK_MODE=true</strong> to{' '}
-                  <code>.env.local</code> and restart the dev server.
-                </p>
-              )}
             </div>
           </div>
         </div>

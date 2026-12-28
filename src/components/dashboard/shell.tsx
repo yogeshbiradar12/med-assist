@@ -14,6 +14,7 @@ export function StatCard({
   bg = 'bg-[#0F766E]/10',
   note,
   href,
+  compact = false,
 }: {
   label: string
   value: string | number
@@ -22,7 +23,63 @@ export function StatCard({
   bg?: string
   note?: string
   href?: string
+  compact?: boolean
 }) {
+  if (compact) {
+    const compactBody = (
+      <div
+        className={`group flex h-full min-h-[112px] flex-col justify-between rounded-xl border border-border bg-card p-4 transition-colors ${
+          href ? 'cursor-pointer hover:border-primary/40 hover:bg-slate-50/40' : ''
+        }`}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {label}
+            </p>
+            <p className="mt-1.5 text-2xl font-bold tracking-tight tabular-nums text-card-foreground">
+              {value}
+            </p>
+          </div>
+          <div
+            aria-hidden="true"
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${bg}`}
+          >
+            <Icon className={`h-4 w-4 ${color}`} />
+          </div>
+        </div>
+
+        {(note || href) && (
+          <div className="mt-2.5 flex items-center justify-between gap-2">
+            <p className="truncate text-[11px] text-muted-foreground">
+              {note ?? ''}
+            </p>
+            {href && (
+              <ArrowUpRight
+                className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
+                aria-hidden="true"
+              />
+            )}
+          </div>
+        )}
+      </div>
+    )
+
+    if (href) {
+      return (
+        <Link
+          href={href}
+          aria-label={`${label}: ${value}`}
+          className="block h-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {compactBody}
+        </Link>
+      )
+    }
+
+    return compactBody
+  }
+
   const cardBody = (
     <div
       className={`premium-card group relative h-full overflow-hidden p-5 sm:p-6 ${

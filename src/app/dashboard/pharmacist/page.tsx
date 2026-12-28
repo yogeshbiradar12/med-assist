@@ -35,13 +35,13 @@ export default async function PharmacistDashboardPage() {
   const data = await getPharmacistDashboardData()
 
   return (
-    <div className="space-y-6 animate-enter">
+    <div className="space-y-5 animate-enter">
       {/* Dashboard Heading */}
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-foreground">
+        <h1 className="text-lg font-bold tracking-tight text-foreground">
           Pharmacy Overview
         </h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           Welcome, {user.profile.full_name}. Monitor incoming prescriptions,
           stock alerts, and pharmacy activity.
         </p>
@@ -52,120 +52,128 @@ export default async function PharmacistDashboardPage() {
         <>
           <PreviewModeBanner />
 
-          {/* Interactive & Dynamic Summary KPIs */}
-          <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard
-                label="Total Medicines"
-                value={data.summary.total_medicines}
-                icon={Pill}
-                note={`${data.summary.inactive_medicines} inactive in catalog`}
-                href="/dashboard/pharmacist/inventory?tab=catalog"
-              />
-              <StatCard
-                label="Active Medicines"
-                value={data.summary.active_medicines}
-                icon={CheckCircle2}
-                bg="bg-emerald-100"
-                color="text-emerald-700"
-                note={`${data.summary.total_usable_units} usable units`}
-                href="/dashboard/pharmacist/inventory?tab=catalog&active=active"
-              />
-              <StatCard
-                label="Low-Stock Medicines"
-                value={data.summary.low_stock_medicines_count}
-                icon={AlertTriangle}
-                bg="bg-amber-100"
-                color="text-amber-700"
-                note={`Active items ≤ ${PREVIEW_LOW_STOCK_THRESHOLD} usable units`}
-                href="/dashboard/pharmacist/inventory?tab=catalog&active=active&stock=LOW_STOCK"
-              />
-              <StatCard
-                label="Out-of-Stock Medicines"
-                value={data.summary.out_of_stock_medicines_count}
-                icon={AlertCircle}
-                bg="bg-red-100"
-                color="text-[#DC2626]"
-                note="Active items with 0 usable units"
-                href="/dashboard/pharmacist/inventory?tab=catalog&active=active&stock=OUT_OF_STOCK"
-              />
-            </div>
+          {/* Compact Interactive & Dynamic Summary KPIs */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+              compact
+              label="Total Medicines"
+              value={data.summary.total_medicines}
+              icon={Pill}
+              note={`${data.summary.inactive_medicines} inactive`}
+              href="/dashboard/pharmacist/inventory?tab=catalog"
+            />
+            <StatCard
+              compact
+              label="Active Medicines"
+              value={data.summary.active_medicines}
+              icon={CheckCircle2}
+              bg="bg-emerald-100"
+              color="text-emerald-700"
+              note={`${data.summary.total_usable_units} usable units`}
+              href="/dashboard/pharmacist/inventory?tab=catalog&active=active"
+            />
+            <StatCard
+              compact
+              label="Low-Stock Medicines"
+              value={data.summary.low_stock_medicines_count}
+              icon={AlertTriangle}
+              bg="bg-amber-100"
+              color="text-amber-700"
+              note={`Active ≤ ${PREVIEW_LOW_STOCK_THRESHOLD} units`}
+              href="/dashboard/pharmacist/inventory?tab=catalog&active=active&stock=LOW_STOCK"
+            />
+            <StatCard
+              compact
+              label="Out-of-Stock Medicines"
+              value={data.summary.out_of_stock_medicines_count}
+              icon={AlertCircle}
+              bg="bg-red-100"
+              color="text-[#DC2626]"
+              note="Active with 0 usable units"
+              href="/dashboard/pharmacist/inventory?tab=catalog&active=active&stock=OUT_OF_STOCK"
+            />
+            <StatCard
+              compact
+              label="Pending Prescriptions"
+              value={data.dispensingSummary.pending_prescriptions}
+              icon={ClipboardCheck}
+              bg="bg-teal-100"
+              color="text-[#0F766E]"
+              note={
+                data.dispensingSummary.shortage_prescriptions_count > 0
+                  ? `${data.dispensingSummary.shortage_prescriptions_count} with shortage`
+                  : `${data.dispensingSummary.ready_to_dispense_count} ready to dispense`
+              }
+              href="/dashboard/pharmacist/dispensing?status=PENDING"
+            />
+            <StatCard
+              compact
+              label="Unresolved Emergency"
+              value={data.emergencySummary.active_unresolved_count}
+              icon={Siren}
+              bg="bg-red-100"
+              color="text-[#DC2626]"
+              note={
+                data.emergencySummary.nearby_pickup_active_count > 0
+                  ? `${data.emergencySummary.nearby_pickup_active_count} nearby · ${data.emergencySummary.critical_active_count} critical`
+                  : `${data.emergencySummary.critical_active_count} critical priority`
+              }
+              href="/dashboard/pharmacist/emergency"
+            />
+            <StatCard
+              compact
+              label="Active Suppliers"
+              value={data.supplierSummary.active_suppliers}
+              icon={Building2}
+              bg="bg-indigo-100"
+              color="text-indigo-700"
+              note={`${data.supplierSummary.total_active_listings} active listings`}
+              href="/dashboard/pharmacist/suppliers?active=active"
+            />
+            <StatCard
+              compact
+              label="Expiring / Expired Batches"
+              value={`${data.summary.expiring_soon_batches_count} / ${data.summary.expired_batches_count}`}
+              icon={Clock}
+              bg="bg-orange-100"
+              color="text-orange-700"
+              note={`${data.summary.total_batches} total batches`}
+              href="/dashboard/pharmacist/inventory?tab=batches&expiry=EXPIRING_SOON"
+            />
+          </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard
-                label="Pending Prescriptions"
-                value={data.dispensingSummary.pending_prescriptions}
-                icon={ClipboardCheck}
-                bg="bg-teal-100"
-                color="text-[#0F766E]"
-                note={
-                  data.dispensingSummary.shortage_prescriptions_count > 0
-                    ? `${data.dispensingSummary.shortage_prescriptions_count} with stock shortage`
-                    : `${data.dispensingSummary.ready_to_dispense_count} ready to dispense`
-                }
-                href="/dashboard/pharmacist/dispensing?status=PENDING"
-              />
-              <StatCard
-                label="Unresolved Emergency"
-                value={data.emergencySummary.active_unresolved_count}
-                icon={Siren}
-                bg="bg-red-100"
-                color="text-[#DC2626]"
-                note={
-                  data.emergencySummary.nearby_pickup_active_count > 0
-                    ? `${data.emergencySummary.nearby_pickup_active_count} nearby pickup · ${data.emergencySummary.critical_active_count} critical`
-                    : `${data.emergencySummary.critical_active_count} critical priority`
-                }
-                href="/dashboard/pharmacist/emergency"
-              />
-              <StatCard
-                label="Active Suppliers"
-                value={data.supplierSummary.active_suppliers}
-                icon={Building2}
-                bg="bg-indigo-100"
-                color="text-indigo-700"
-                note={`${data.supplierSummary.total_active_listings} active listings`}
-                href="/dashboard/pharmacist/suppliers?active=active"
-              />
-              <StatCard
-                label="Expiring / Expired Batches"
-                value={`${data.summary.expiring_soon_batches_count} / ${data.summary.expired_batches_count}`}
-                icon={Clock}
-                bg="bg-orange-100"
-                color="text-orange-700"
-                note={`${data.summary.total_batches} total tracked batches`}
-                href="/dashboard/pharmacist/inventory?tab=batches&expiry=EXPIRING_SOON"
-              />
-            </div>
+          {/* Incoming Prescriptions Inbox & Prescription Notifications */}
+          <PharmacistInboxPanel
+            incomingPrescriptions={data.incomingPrescriptions}
+            notifications={data.notifications}
+          />
 
-            {/* Emergency & Prescription Shortage Alerts */}
+          {/* Emergency & Prescription Shortage Alerts */}
+          {(data.emergencySummary.active_unresolved_count > 0 ||
+            data.dispensingSummary.shortage_prescriptions_count > 0) && (
             <div className="grid gap-3 md:grid-cols-2">
               {data.emergencySummary.active_unresolved_count > 0 && (
                 <Link
                   href="/dashboard/pharmacist/emergency"
-                  className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50/80 p-4 smooth-interaction hover:border-red-300"
+                  className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50/80 p-3.5 smooth-interaction hover:border-red-300"
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-2.5">
                     <Siren
                       aria-hidden="true"
-                      className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626]"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
                     />
                     <div>
-                      <p className="text-sm font-semibold text-red-950">
+                      <p className="text-xs font-semibold text-red-950">
                         {data.emergencySummary.active_unresolved_count} active
                         emergency{' '}
                         {data.emergencySummary.active_unresolved_count === 1
                           ? 'request requires'
                           : 'requests require'}{' '}
                         attention
-                        {data.emergencySummary.unresolved_hopping_count > 0
-                          ? ` (${data.emergencySummary.unresolved_hopping_count} exhausted store search)`
-                          : ''}
                       </p>
-                      <p className="mt-0.5 text-xs text-red-800">
-                        Open Emergency Medicine Finder to monitor nearest-store
-                        hopping timelines, expand search radius, or receive
-                        hospital procurement stock.
+                      <p className="mt-0.5 text-[11px] text-red-800">
+                        Open Emergency Medicine Finder to monitor hopping
+                        timelines or receive procurement stock.
                       </p>
                     </div>
                   </div>
@@ -179,15 +187,15 @@ export default async function PharmacistDashboardPage() {
               {data.dispensingSummary.shortage_prescriptions_count > 0 && (
                 <Link
                   href="/dashboard/pharmacist/dispensing?status=PENDING"
-                  className="flex items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 p-4 smooth-interaction hover:border-amber-300"
+                  className="flex items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 smooth-interaction hover:border-amber-300"
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-2.5">
                     <AlertTriangle
                       aria-hidden="true"
-                      className="mt-0.5 h-5 w-5 shrink-0 text-amber-600"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
                     />
                     <div>
-                      <p className="text-sm font-semibold text-amber-950">
+                      <p className="text-xs font-semibold text-amber-950">
                         {data.dispensingSummary.shortage_prescriptions_count}{' '}
                         pending{' '}
                         {data.dispensingSummary.shortage_prescriptions_count ===
@@ -196,7 +204,7 @@ export default async function PharmacistDashboardPage() {
                           : 'prescriptions have'}{' '}
                         a stock shortage
                       </p>
-                      <p className="mt-0.5 text-xs text-amber-800">
+                      <p className="mt-0.5 text-[11px] text-amber-800">
                         Review verified generic alternatives or escalate to EMF.
                       </p>
                     </div>
@@ -208,13 +216,7 @@ export default async function PharmacistDashboardPage() {
                 </Link>
               )}
             </div>
-          </div>
-
-          {/* Incoming Prescriptions Inbox & Prescription Notifications */}
-          <PharmacistInboxPanel
-            incomingPrescriptions={data.incomingPrescriptions}
-            notifications={data.notifications}
-          />
+          )}
 
           {/* Actionable Inventory Alerts */}
           <section
@@ -539,98 +541,101 @@ export default async function PharmacistDashboardPage() {
             </div>
           )}
 
-          <div className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard
-                label="Total Medicines"
-                value={data.summary?.total_medicines ?? 'Unavailable'}
-                icon={Pill}
-                note={
-                  data.summary
-                    ? `${data.summary.inactive_medicines} inactive in catalog`
-                    : 'Live catalog'
-                }
-                href="/dashboard/pharmacist/inventory?tab=catalog"
-              />
-              <StatCard
-                label="Active Medicines"
-                value={data.stats.medicineCount ?? 'Unavailable'}
-                icon={PackageSearch}
-                bg="bg-emerald-100"
-                color="text-emerald-700"
-                note={
-                  data.summary
-                    ? `${data.summary.total_usable_units} usable units`
-                    : 'Live catalog count'
-                }
-                href="/dashboard/pharmacist/inventory?tab=catalog&active=active"
-              />
-              <StatCard
-                label="Low-Stock Medicines"
-                value={data.summary?.low_stock_medicines_count ?? 'Unavailable'}
-                icon={AlertTriangle}
-                bg="bg-amber-100"
-                color="text-amber-700"
-                note="Active items at or below reorder level"
-                href="/dashboard/pharmacist/inventory?tab=catalog&active=active&stock=LOW_STOCK"
-              />
-              <StatCard
-                label="Out-of-Stock Medicines"
-                value={data.summary?.out_of_stock_medicines_count ?? 'Unavailable'}
-                icon={AlertCircle}
-                bg="bg-red-100"
-                color="text-[#DC2626]"
-                note="Active items with 0 usable units"
-                href="/dashboard/pharmacist/inventory?tab=catalog&active=active&stock=OUT_OF_STOCK"
-              />
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard
-                label="Pending Prescriptions"
-                value={data.stats.pendingPrescriptions ?? 'Unavailable'}
-                icon={ClipboardCheck}
-                bg="bg-teal-100"
-                color="text-[#0F766E]"
-                note="Live DB count"
-                href="/dashboard/pharmacist/dispensing?status=PENDING"
-              />
-              <StatCard
-                label="Emergency Requests"
-                value={data.stats.pendingEmergency ?? 'Unavailable'}
-                icon={Siren}
-                bg="bg-red-100"
-                color="text-[#DC2626]"
-                note="Live DB count"
-                href="/dashboard/pharmacist/emergency"
-              />
-              <StatCard
-                label="Active Suppliers"
-                value={data.supplierSummary?.active_suppliers ?? 'Unavailable'}
-                icon={Building2}
-                bg="bg-indigo-100"
-                color="text-indigo-700"
-                note={
-                  data.supplierSummary
-                    ? `${data.supplierSummary.total_active_listings} active listings`
-                    : 'Live supplier directory'
-                }
-                href="/dashboard/pharmacist/suppliers?active=active"
-              />
-              <StatCard
-                label="Expiring / Expired Batches"
-                value={
-                  data.summary
-                    ? `${data.summary.expiring_soon_batches_count} / ${data.summary.expired_batches_count}`
-                    : (data.stats.expiringBatches ?? 'Unavailable')
-                }
-                icon={Clock}
-                bg="bg-orange-100"
-                color="text-orange-700"
-                note="Within 30 days / expired (IST)"
-                href="/dashboard/pharmacist/inventory?tab=batches&expiry=EXPIRING_SOON"
-              />
-            </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+              compact
+              label="Total Medicines"
+              value={data.summary?.total_medicines ?? 'Unavailable'}
+              icon={Pill}
+              note={
+                data.summary
+                  ? `${data.summary.inactive_medicines} inactive`
+                  : 'Hospital catalog'
+              }
+              href="/dashboard/pharmacist/inventory?tab=catalog"
+            />
+            <StatCard
+              compact
+              label="Active Medicines"
+              value={data.stats.medicineCount ?? 'Unavailable'}
+              icon={PackageSearch}
+              bg="bg-emerald-100"
+              color="text-emerald-700"
+              note={
+                data.summary
+                  ? `${data.summary.total_usable_units} usable units`
+                  : 'Available for dispensing'
+              }
+              href="/dashboard/pharmacist/inventory?tab=catalog&active=active"
+            />
+            <StatCard
+              compact
+              label="Low-Stock Medicines"
+              value={data.summary?.low_stock_medicines_count ?? 'Unavailable'}
+              icon={AlertTriangle}
+              bg="bg-amber-100"
+              color="text-amber-700"
+              note="At or below reorder level"
+              href="/dashboard/pharmacist/inventory?tab=catalog&active=active&stock=LOW_STOCK"
+            />
+            <StatCard
+              compact
+              label="Out-of-Stock Medicines"
+              value={data.summary?.out_of_stock_medicines_count ?? 'Unavailable'}
+              icon={AlertCircle}
+              bg="bg-red-100"
+              color="text-[#DC2626]"
+              note="Active with 0 usable units"
+              href="/dashboard/pharmacist/inventory?tab=catalog&active=active&stock=OUT_OF_STOCK"
+            />
+            <StatCard
+              compact
+              label="Pending Prescriptions"
+              value={data.stats.pendingPrescriptions ?? 'Unavailable'}
+              icon={ClipboardCheck}
+              bg="bg-teal-100"
+              color="text-[#0F766E]"
+              note="Awaiting packing or dispensing"
+              href="/dashboard/pharmacist/dispensing?status=PENDING"
+            />
+            <StatCard
+              compact
+              label="Emergency Requests"
+              value={data.stats.pendingEmergency ?? 'Unavailable'}
+              icon={Siren}
+              bg="bg-red-100"
+              color="text-[#DC2626]"
+              note="Active urgent sourcing"
+              href="/dashboard/pharmacist/emergency"
+            />
+            <StatCard
+              compact
+              label="Active Suppliers"
+              value={data.supplierSummary?.active_suppliers ?? 'Unavailable'}
+              icon={Building2}
+              bg="bg-indigo-100"
+              color="text-indigo-700"
+              note={
+                data.supplierSummary
+                  ? `${data.supplierSummary.total_active_listings} active listings`
+                  : 'Verified suppliers'
+              }
+              href="/dashboard/pharmacist/suppliers?active=active"
+            />
+            <StatCard
+              compact
+              label="Expiring / Expired Batches"
+              value={
+                data.summary
+                  ? `${data.summary.expiring_soon_batches_count} / ${data.summary.expired_batches_count}`
+                  : (data.stats.expiringBatches ?? 'Unavailable')
+              }
+              icon={Clock}
+              bg="bg-orange-100"
+              color="text-orange-700"
+              note="Within 30 days / expired (IST)"
+              href="/dashboard/pharmacist/inventory?tab=batches&expiry=EXPIRING_SOON"
+            />
           </div>
 
           {/* Live Incoming Prescriptions Inbox & Notifications */}
@@ -639,16 +644,16 @@ export default async function PharmacistDashboardPage() {
             notifications={data.notifications}
           />
 
-          {/* Live Inventory Alerts */}
+          {/* Inventory Alerts */}
           <section
             aria-labelledby="live-inventory-alerts-heading"
-            className="space-y-3"
+            className="space-y-2.5"
           >
             <h2
               id="live-inventory-alerts-heading"
               className="text-sm font-semibold text-foreground"
             >
-              Live Inventory Alerts
+              Inventory Alerts
             </h2>
             <div className="grid gap-3 md:grid-cols-2">
               <Link
@@ -799,20 +804,6 @@ export default async function PharmacistDashboardPage() {
               </div>
             )}
           </section>
-
-          <div
-            role="status"
-            className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700"
-          >
-            <p className="font-semibold text-[#0F172A]">
-              Live Inventory, Supplier &amp; Dispensing RPCs Active · Live EMF Hopping Pending Migration 032
-            </p>
-            <p className="mt-1">
-              Medicine catalog, inventory batches, stock ledger, supplier
-              management, incoming prescriptions, packing, and FEFO dispensing
-              are connected to live Supabase RPCs.
-            </p>
-          </div>
         </>
       )}
     </div>

@@ -99,16 +99,18 @@ export function InventoryBatchesPanel({
   }
 
   return (
-    <div role="tabpanel" className="space-y-6">
-      {/* Batch KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div role="tabpanel" className="space-y-5">
+      {/* Compact Batch KPI Cards */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
+          compact
           label="Total Batches"
           value={summary.total_batches}
           icon={Boxes}
           note="Tracked inventory lots"
         />
         <StatCard
+          compact
           label="Usable Stock"
           value={summary.total_usable_units}
           icon={CheckCircle2}
@@ -117,6 +119,7 @@ export function InventoryBatchesPanel({
           note="Non-expired units only"
         />
         <StatCard
+          compact
           label="Expiring Soon"
           value={summary.expiring_soon_batches_count}
           icon={AlertTriangle}
@@ -125,12 +128,13 @@ export function InventoryBatchesPanel({
           note="Within 30 days (IST)"
         />
         <StatCard
+          compact
           label="Expired Batches"
           value={summary.expired_batches_count}
           icon={AlertCircle}
           bg="bg-red-100"
           color="text-[#DC2626]"
-          note={`${summary.total_expired_units} units excluded from usable stock`}
+          note={`${summary.total_expired_units} units excluded`}
         />
       </div>
 
@@ -271,35 +275,28 @@ export function InventoryBatchesPanel({
 
         {/* Empty State */}
         {filteredBatches.length === 0 ? (
-          <div className="flex flex-col items-center px-6 py-16 text-center">
-            <div className="premium-icon mb-4 bg-slate-100 text-slate-500">
-              <Boxes className="h-6 w-6" aria-hidden="true" />
+          <div className="flex flex-col items-center px-6 py-12 text-center">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+              <Boxes className="h-5 w-5" aria-hidden="true" />
             </div>
-            <h2 className="text-base font-semibold text-[#0F172A]">
-              No inventory batches found
+            <h2 className="text-sm font-semibold text-[#0F172A]">
+              {batches.length === 0
+                ? 'No inventory batches recorded yet'
+                : 'No batches match the current filters'}
             </h2>
-            <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
-              {hasFilters
-                ? 'No batches match your current search or filter criteria.'
-                : 'Receive incoming stock to start tracking batch expiry and quantities.'}
+            <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+              {batches.length === 0
+                ? 'Receive incoming stock to start tracking batch expiry and quantities.'
+                : 'Adjust or clear your active search and filter criteria above.'}
             </p>
-            <div className="mt-4">
-              {hasFilters ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={clearFilters}
-                >
-                  Clear Filters
-                </Button>
-              ) : (
+            {batches.length === 0 && (
+              <div className="mt-4">
                 <Button type="button" size="sm" onClick={onOpenReceiveStock}>
                   <PackagePlus className="h-3.5 w-3.5" />
                   Receive First Batch
                 </Button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         ) : (
           /* Responsive Batches Table */

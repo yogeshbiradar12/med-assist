@@ -2,12 +2,8 @@ import 'server-only'
 
 import { getCurrentUser } from '@/lib/auth/authorization'
 import { PERMISSIONS } from '@/lib/rbac/config'
-import { createClient } from '@/lib/supabase/server'
 import type { InvoiceStatus, PaymentMethod } from '@/types/database'
-import {
-  getBillingRepository,
-  isBillingMockModeEnabled,
-} from './repository'
+import { getBillingRepository } from './repository'
 import {
   BillingRepositoryError,
   type BillingDashboardSummary,
@@ -19,7 +15,6 @@ import {
   type PaymentWithDetails,
 } from './types'
 import {
-  getBillingTodayISTDate,
   INVOICE_STATUSES,
   PAYMENT_METHODS,
 } from './utils'
@@ -39,27 +34,22 @@ async function requireBillingUser() {
 
 export type BillingDashboardData =
   | {
-      mode: 'mock'
+      status: 'ready'
+      mode: BillingDataSourceMode
       summary: BillingDashboardSummary
       recentInvoices: InvoiceSummaryView[]
       recentPayments: PaymentWithDetails[]
       outstandingInvoices: InvoiceSummaryView[]
     }
   | {
-      mode: 'live'
-      stats: {
-        draftInvoices: number | null
-        pendingPayments: number | null
-        paidToday: number | null
-        hasQueryError: boolean
-      }
-      isDevelopment: boolean
+      status: 'error'
+      message: string
     }
 
 export async function getBillingDashboardData(): Promise<BillingDashboardData> {
   const user = await requireBillingUser()
 
-  if (isBillingMockModeEnabled()) {
+  try {
     const repo = getBillingRepository(user.id)
     const [summary, allInvoices, allPayments] = await Promise.all([
       repo.getDashboardSummary(),
@@ -77,45 +67,19 @@ export async function getBillingDashboardData(): Promise<BillingDashboardData> {
       .slice(0, 5)
 
     return {
-      mode: 'mock',
+      status: 'ready',
+      mode: repo.mode,
       summary,
       recentInvoices: allInvoices.slice(0, 5),
       recentPayments: allPayments.slice(0, 5),
       outstandingInvoices,
     }
-  }
-
-  // Live mode (or production): preserve safe read-only counts in IST, no mock fallback
-  const supabase = await createClient()
-  const todayISTStart = `${getBillingTodayISTDate()}T00:00:00+05:30`
-
-  const [drafts, pending, paid] = await Promise.all([
-    supabase
-      .from('invoices')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'DRAFT'),
-    supabase
-      .from('invoices')
-      .select('*', { count: 'exact', head: true })
-      .in('status', ['ISSUED', 'PARTIALLY_PAID', 'OVERDUE']),
-    supabase
-      .from('invoices')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'PAID')
-      .gte('updated_at', todayISTStart),
-  ])
-
-  const hasQueryError = Boolean(drafts.error || pending.error || paid.error)
-
-  return {
-    mode: 'live',
-    stats: {
-      draftInvoices: drafts.error ? null : drafts.count,
-      pendingPayments: pending.error ? null : pending.count,
-      paidToday: paid.error ? null : paid.count,
-      hasQueryError,
-    },
-    isDevelopment: process.env.NODE_ENV === 'development',
+  } catch {
+    return {
+      status: 'error',
+      message:
+        'Unable to load live billing dashboard data. Please refresh and try again.',
+    }
   }
 }
 

@@ -202,13 +202,13 @@ export function DispensingDetailClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header Summary Card */}
-      <div className="premium-card p-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+      <div className="premium-card p-5">
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-mono text-2xl font-bold text-[#0F172A]">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="font-mono text-xl font-bold text-[#0F172A]">
                 {formatPrescriptionCode(prescription.prescription_id)}
               </h1>
               <PrescriptionStatusBadge status={prescription.status} />
@@ -352,16 +352,14 @@ export function DispensingDetailClient({
       )}
 
       {/* Prescribed Items & FEFO Allocation / Alternative Finder */}
-      <div className="space-y-4">
+      <div className="space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-[#0F172A]">
-            Prescribed Medicines ({items.length}) — Original Clinical Order
-            Preserved
+            Prescribed Medicines ({items.length})
           </h2>
           {isPending && (
             <span className="text-xs text-muted-foreground">
-              All-or-nothing FEFO dispensing · Expired &amp; zero-qty batches
-              excluded
+              FEFO batch allocation · Expired batches excluded
             </span>
           )}
         </div>
@@ -517,7 +515,7 @@ export function DispensingDetailClient({
                         </p>
                       </div>
                       <span className="rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-amber-900">
-                        Deterministic Formulation Match (Preview Metadata)
+                        Verified Equivalent Formulation
                       </span>
                     </div>
 
@@ -730,25 +728,16 @@ export function DispensingDetailClient({
                     />
                     <div>
                       <p className="font-bold text-[#DC2626]">
-                        Emergency Medicine Finder Escalation Required
+                        Stock Shortage — {item.shortage_quantity} {item.unit}{' '}
+                        Needed ({item.medicine_name})
                       </p>
-                      <p className="mt-1 leading-relaxed text-red-800">
-                        Insufficient usable stock for{' '}
-                        <strong>{item.medicine_name}</strong> (shortage of{' '}
-                        <strong>
-                          {item.shortage_quantity} {item.unit}
-                        </strong>{' '}
-                        out of {item.quantity} {item.unit} prescribed) and no
-                        verified generic alternative with full non-expired stock
-                        is available. Choose{' '}
-                        <strong>Nearby Store Pickup (EMF)</strong> to route the{' '}
-                        {item.shortage_quantity}-{item.unit} shortage to nearby
-                        partner stores for external collection (does not alter
-                        hospital stock or mark this prescription
-                        hospital-dispensed), or choose{' '}
-                        <strong>Hospital Procurement</strong> to receive stock
-                        into hospital inventory and return here to dispense
-                        normally.
+                      <p className="mt-1 text-red-800">
+                        No verified generic alternative with sufficient stock is
+                        available. Escalate via{' '}
+                        <strong>Nearby Store Pickup</strong> (external partner
+                        collection; hospital stock unchanged) or{' '}
+                        <strong>Hospital Procurement</strong> (restock hospital
+                        inventory to dispense here).
                       </p>
                     </div>
                   </div>

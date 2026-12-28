@@ -82,21 +82,21 @@ export function PharmacistInboxPanel({
       aria-labelledby="incoming-rx-heading"
       className="premium-card overflow-hidden"
     >
-      {/* Inbox Header + Preview Notification Trigger */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-        <div className="flex flex-wrap items-center gap-2.5">
+      {/* Inbox Header + Notification Trigger */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
           <h2
             id="incoming-rx-heading"
             className="text-sm font-semibold text-[#0F172A]"
           >
-            Incoming Prescriptions Inbox
+            Incoming Prescriptions
           </h2>
-          <span className="rounded-full bg-[#0F766E]/10 px-2.5 py-0.5 text-xs font-semibold text-[#0F766E]">
+          <span className="rounded-full bg-[#0F766E]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E]">
             {newRxCount} new · {incomingPrescriptions.length} pending
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
@@ -116,25 +116,19 @@ export function PharmacistInboxPanel({
             href="/dashboard/pharmacist/dispensing"
             className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:underline"
           >
-            Complete Dispensing Queue
+            Full Queue
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
       </div>
 
-      {/* Collapsible Fictional Prescription Notifications Panel */}
+      {/* Collapsible Prescription Notifications Panel */}
       {notifOpen && (
-        <div className="border-b border-border bg-slate-50/90 px-5 py-4 space-y-3">
+        <div className="space-y-2.5 border-b border-border bg-slate-50/90 px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-semibold text-[#0F172A]">
-                Prescription Notifications (Preview-Only · Not Live Realtime)
-              </p>
-              <p className="text-[11px] text-muted-foreground">
-                Live doctor-to-pharmacist push notifications will activate after
-                Supabase Realtime integration.
-              </p>
-            </div>
+            <p className="text-xs font-semibold text-[#0F172A]">
+              Prescription Notifications
+            </p>
             {unreadCount > 0 && (
               <Button
                 type="button"

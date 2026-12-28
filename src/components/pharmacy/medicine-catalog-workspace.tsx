@@ -184,21 +184,21 @@ export function MedicineCatalogWorkspace({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Workspace Header & Primary Action */}
-      <div className="premium-card p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="premium-icon bg-[#0F766E]/10 text-[#0F766E]">
-              <PackageSearch className="h-6 w-6" aria-hidden="true" />
+      <div className="rounded-xl border border-border bg-card p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F766E]/10 text-[#0F766E]">
+              <PackageSearch className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
-                Pharmacy Inventory Workspace
+              <h1 className="text-lg font-bold tracking-tight text-[#0F172A]">
+                Pharmacy Inventory
               </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Manage the hospital medicine catalog, track inventory batches
-                &amp; expiry dates (IST), and review the stock transaction ledger.
+              <p className="text-xs text-muted-foreground">
+                Medicine catalog, FEFO batches, expiry tracking (IST), and
+                read-only stock ledger.
               </p>
             </div>
           </div>
@@ -206,6 +206,7 @@ export function MedicineCatalogWorkspace({
           <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
+              size="sm"
               variant="outline"
               onClick={() => setReceiveModalOpen(true)}
             >
@@ -214,6 +215,7 @@ export function MedicineCatalogWorkspace({
             </Button>
             <Button
               type="button"
+              size="sm"
               onClick={() =>
                 setModalState({ open: true, mode: 'create', medicine: null })
               }
@@ -228,7 +230,7 @@ export function MedicineCatalogWorkspace({
         <div
           role="tablist"
           aria-label="Pharmacy inventory sections"
-          className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4"
+          className="mt-3.5 flex flex-wrap gap-2 border-t border-border pt-3"
         >
           <button
             type="button"
@@ -339,40 +341,44 @@ export function MedicineCatalogWorkspace({
         </div>
       )}
 
-      {/* TAB 1: MEDICINE CATALOG (FUNCTIONAL IN PHASE 01B) */}
+      {/* TAB 1: MEDICINE CATALOG */}
       {activeTab === 'catalog' && (
-        <div role="tabpanel" className="space-y-6">
-          {/* KPI Summary Row */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div role="tabpanel" className="space-y-5">
+          {/* Compact KPI Summary Row */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
+              compact
               label="Total Medicines"
               value={summary.total_medicines}
               icon={Pill}
-              note={`${summary.inactive_medicines} inactive in catalog`}
+              note={`${summary.inactive_medicines} inactive`}
             />
             <StatCard
+              compact
               label="Active Medicines"
               value={summary.active_medicines}
               icon={CheckCircle2}
               bg="bg-emerald-100"
               color="text-emerald-700"
-              note={`${summary.total_usable_units} usable units in stock`}
+              note={`${summary.total_usable_units} usable units`}
             />
             <StatCard
+              compact
               label="Low Stock"
               value={summary.low_stock_medicines_count}
               icon={AlertTriangle}
               bg="bg-amber-100"
               color="text-amber-700"
-              note={`Active items ≤ ${PREVIEW_LOW_STOCK_THRESHOLD} usable units`}
+              note={`Active ≤ ${PREVIEW_LOW_STOCK_THRESHOLD} units`}
             />
             <StatCard
+              compact
               label="Out of Stock"
               value={summary.out_of_stock_medicines_count}
               icon={AlertCircle}
               bg="bg-red-100"
               color="text-[#DC2626]"
-              note="Active items with 0 usable units"
+              note="Active with 0 usable units"
             />
           </div>
 
@@ -515,29 +521,22 @@ export function MedicineCatalogWorkspace({
 
             {/* Empty State */}
             {medicines.length === 0 ? (
-              <div className="flex flex-col items-center px-6 py-16 text-center">
-                <div className="premium-icon mb-4 bg-slate-100 text-slate-500">
-                  <Pill className="h-6 w-6" aria-hidden="true" />
+              <div className="flex flex-col items-center px-6 py-12 text-center">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                  <Pill className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <h2 className="text-base font-semibold text-[#0F172A]">
-                  No medicines found
-                </h2>
-                <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
+                <h2 className="text-sm font-semibold text-[#0F172A]">
                   {hasActiveFilters
-                    ? 'No catalog medicines match your current search or filter criteria.'
+                    ? 'No medicines match the current filters'
+                    : 'No medicines in catalog yet'}
+                </h2>
+                <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+                  {hasActiveFilters
+                    ? 'Adjust or clear your active search and filter criteria above.'
                     : 'Add your first medicine to start building the pharmacy catalog.'}
                 </p>
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                  {hasActiveFilters ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={clearFilters}
-                    >
-                      Clear Filters
-                    </Button>
-                  ) : (
+                {!hasActiveFilters && (
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                     <Button
                       type="button"
                       size="sm"
@@ -552,8 +551,8 @@ export function MedicineCatalogWorkspace({
                       <Plus className="h-3.5 w-3.5" />
                       Add First Medicine
                     </Button>
-                  )}
-                </div>
+                  </div>
+                )}
               </div>
             ) : (
               /* Responsive Medicine Table */

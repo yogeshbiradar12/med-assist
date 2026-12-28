@@ -206,31 +206,22 @@ export function StockTransactionsPanel({
           </div>
         </div>
 
-        {/* Empty State */}
+        {/* Empty State (distinguishes empty ledger vs no matching filters) */}
         {filteredTransactions.length === 0 ? (
-          <div className="flex flex-col items-center px-6 py-16 text-center">
-            <div className="premium-icon mb-4 bg-slate-100 text-slate-500">
-              <ArrowLeftRight className="h-6 w-6" aria-hidden="true" />
+          <div className="flex flex-col items-center px-6 py-12 text-center">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+              <ArrowLeftRight className="h-5 w-5" aria-hidden="true" />
             </div>
-            <h2 className="text-base font-semibold text-[#0F172A]">
-              No stock transactions found
+            <h2 className="text-sm font-semibold text-[#0F172A]">
+              {transactions.length === 0
+                ? 'No stock transactions recorded yet'
+                : 'No transactions match the current filters'}
             </h2>
-            <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
-              {hasFilters
-                ? 'No transactions match your current filter selection.'
-                : 'Stock receipts and adjustments will appear here automatically.'}
+            <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+              {transactions.length === 0
+                ? 'Stock receipts, dispensing deductions, and batch adjustments will appear here automatically.'
+                : 'Adjust or clear your active search and filter criteria above to view recorded stock movements.'}
             </p>
-            {hasFilters && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="mt-4"
-                onClick={clearFilters}
-              >
-                Clear Filters
-              </Button>
-            )}
           </div>
         ) : (
           /* Read-Only Transactions Table */

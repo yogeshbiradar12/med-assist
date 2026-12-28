@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState } from 'react'
+import { Fragment, Suspense, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Heart, ChevronLeft, ChevronRight, Menu, X, LogOut, Bell } from 'lucide-react'
@@ -161,9 +161,9 @@ function Sidebar({
 
   return (
     <aside
-      className={`hidden md:flex print:hidden flex-col bg-[#0F172A] transition-[width] duration-200 motion-reduce:transition-none ${
+      className={`hidden md:flex print:hidden sticky top-0 h-screen flex-col bg-[#0F172A] transition-[width] duration-200 motion-reduce:transition-none ${
         collapsed ? 'w-16' : 'w-64'
-      } min-h-screen flex-shrink-0`}
+      } flex-shrink-0`}
     >
       {/* Logo */}
       <div className={`flex items-center border-b border-white/10 h-16 ${collapsed ? 'justify-center px-2' : 'px-5 gap-2'}`}>
@@ -178,18 +178,32 @@ function Sidebar({
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-4 px-2">
+      <nav className="flex-1 overflow-y-auto py-3 px-2">
         <Suspense fallback={null}>
           <ul className="space-y-1">
-            {navItems.map((item) => (
-              <SidebarNavItem
-                key={item.href}
-                item={item}
-                allNavItems={navItems}
-                collapsed={collapsed}
-                dashboardRootPath={meta.dashboardPath}
-              />
-            ))}
+            {navItems.map((item, idx) => {
+              const prevSection = idx > 0 ? navItems[idx - 1]?.section : undefined
+              const showSectionHeader =
+                !collapsed && Boolean(item.section) && item.section !== prevSection
+              return (
+                <Fragment key={item.href}>
+                  {showSectionHeader && (
+                    <li
+                      role="presentation"
+                      className="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/40"
+                    >
+                      {item.section}
+                    </li>
+                  )}
+                  <SidebarNavItem
+                    item={item}
+                    allNavItems={navItems}
+                    collapsed={collapsed}
+                    dashboardRootPath={meta.dashboardPath}
+                  />
+                </Fragment>
+              )
+            })}
           </ul>
         </Suspense>
       </nav>
@@ -242,8 +256,11 @@ function MobileDrawerNavList({
 
   return (
     <ul className="space-y-1">
-      {navItems.map((item) => {
+      {navItems.map((item, idx) => {
         const Icon = item.icon
+        const prevSection = idx > 0 ? navItems[idx - 1]?.section : undefined
+        const showSectionHeader =
+          Boolean(item.section) && item.section !== prevSection
         const isActive = isNavItemActive(
           item.href,
           pathname,
@@ -253,29 +270,49 @@ function MobileDrawerNavList({
         )
         if (item.comingSoon || item.disabled) {
           return (
-            <li key={item.href}>
-              <span className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/50 cursor-not-allowed">
-                <Icon className="h-4 w-4" />
-                <span className="flex-1">{item.label}</span>
-                <span className="text-[9px] font-semibold bg-white/10 text-white/50 px-1.5 py-0.5 rounded">Soon</span>
-              </span>
-            </li>
+            <Fragment key={item.href}>
+              {showSectionHeader && (
+                <li
+                  role="presentation"
+                  className="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/40"
+                >
+                  {item.section}
+                </li>
+              )}
+              <li>
+                <span className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/50 cursor-not-allowed">
+                  <Icon className="h-4 w-4" />
+                  <span className="flex-1">{item.label}</span>
+                  <span className="text-[9px] font-semibold bg-white/10 text-white/50 px-1.5 py-0.5 rounded">Soon</span>
+                </span>
+              </li>
+            </Fragment>
           )
         }
         return (
-          <li key={item.href}>
-            <Link
-              href={item.href}
-              onClick={onClose}
-              aria-current={isActive ? 'page' : undefined}
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium smooth-interaction focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 ${
-                isActive ? 'bg-teal-700 text-white shadow-sm ring-1 ring-inset ring-white/10' : 'text-white/70 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              {item.label}
-            </Link>
-          </li>
+          <Fragment key={item.href}>
+            {showSectionHeader && (
+              <li
+                role="presentation"
+                className="px-3 pt-4 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/40"
+              >
+                {item.section}
+              </li>
+            )}
+            <li>
+              <Link
+                href={item.href}
+                onClick={onClose}
+                aria-current={isActive ? 'page' : undefined}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium smooth-interaction focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 ${
+                  isActive ? 'bg-teal-700 text-white shadow-sm ring-1 ring-inset ring-white/10' : 'text-white/70 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </Link>
+            </li>
+          </Fragment>
         )
       })}
     </ul>
@@ -349,6 +386,26 @@ function MobileDrawer({
 
 // ─── Breadcrumb ───────────────────────────────────────────────────────────────
 
+const UUID_SEGMENT_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function formatBreadcrumbSegment(seg: string, prevSeg?: string): string {
+  if (UUID_SEGMENT_RE.test(seg)) {
+    const shortId = seg.slice(0, 8).toUpperCase()
+    if (prevSeg === 'dispensing' || prevSeg === 'prescriptions') {
+      return `RX-${shortId}`
+    }
+    if (prevSeg === 'emergency') {
+      return `EMF-${shortId}`
+    }
+    if (prevSeg === 'invoices') {
+      return `INV-${shortId}`
+    }
+    return `#${shortId}`
+  }
+  return seg.replace(/-/g, ' ')
+}
+
 function Breadcrumb({ role }: { role: UserRole }) {
   const pathname = usePathname()
   const meta = ROLE_META[role]
@@ -357,12 +414,18 @@ function Breadcrumb({ role }: { role: UserRole }) {
   return (
     <nav className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-label="Breadcrumb">
       <span className="text-foreground font-medium">{meta.label}</span>
-      {segments.slice(1).map((seg, i) => (
-        <span key={i} className="flex items-center gap-1.5">
-          <ChevronRight className="h-3 w-3" />
-          <span className="capitalize">{seg.replace(/-/g, ' ')}</span>
-        </span>
-      ))}
+      {segments.slice(1).map((seg, i) => {
+        const isUuid = UUID_SEGMENT_RE.test(seg)
+        const formatted = formatBreadcrumbSegment(seg, segments[i])
+        return (
+          <span key={i} className="flex items-center gap-1.5">
+            <ChevronRight className="h-3 w-3" />
+            <span className={isUuid ? 'font-mono font-semibold text-foreground' : 'capitalize'}>
+              {formatted}
+            </span>
+          </span>
+        )
+      })}
     </nav>
   )
 }

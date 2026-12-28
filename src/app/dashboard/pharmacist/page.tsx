@@ -539,64 +539,278 @@ export default async function PharmacistDashboardPage() {
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              label="Pending Prescriptions"
-              value={data.stats.pendingPrescriptions ?? 'Unavailable'}
-              icon={Pill}
-              note="Live DB count"
-              href="/dashboard/pharmacist/dispensing?status=PENDING"
-            />
-            <StatCard
-              label="Emergency Requests"
-              value={data.stats.pendingEmergency ?? 'Unavailable'}
-              icon={AlertCircle}
-              bg="bg-red-100"
-              color="text-[#DC2626]"
-              note="Live DB count"
-              href="/dashboard/pharmacist/emergency"
-            />
-            <StatCard
-              label="Active Medicines"
-              value={data.stats.medicineCount ?? 'Unavailable'}
-              icon={PackageSearch}
-              bg="bg-green-100"
-              color="text-green-700"
-              note="Live catalog count"
-              href="/dashboard/pharmacist/inventory?tab=catalog&active=active"
-            />
-            <StatCard
-              label="Expiring Batches"
-              value={data.stats.expiringBatches ?? 'Unavailable'}
-              icon={AlertTriangle}
-              bg="bg-orange-100"
-              color="text-orange-700"
-              note="Within 30 days (IST)"
-              href="/dashboard/pharmacist/inventory?tab=batches&expiry=EXPIRING_SOON"
-            />
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard
+                label="Total Medicines"
+                value={data.summary?.total_medicines ?? 'Unavailable'}
+                icon={Pill}
+                note={
+                  data.summary
+                    ? `${data.summary.inactive_medicines} inactive in catalog`
+                    : 'Live catalog'
+                }
+                href="/dashboard/pharmacist/inventory?tab=catalog"
+              />
+              <StatCard
+                label="Active Medicines"
+                value={data.stats.medicineCount ?? 'Unavailable'}
+                icon={PackageSearch}
+                bg="bg-emerald-100"
+                color="text-emerald-700"
+                note={
+                  data.summary
+                    ? `${data.summary.total_usable_units} usable units`
+                    : 'Live catalog count'
+                }
+                href="/dashboard/pharmacist/inventory?tab=catalog&active=active"
+              />
+              <StatCard
+                label="Low-Stock Medicines"
+                value={data.summary?.low_stock_medicines_count ?? 'Unavailable'}
+                icon={AlertTriangle}
+                bg="bg-amber-100"
+                color="text-amber-700"
+                note="Active items at or below reorder level"
+                href="/dashboard/pharmacist/inventory?tab=catalog&active=active&stock=LOW_STOCK"
+              />
+              <StatCard
+                label="Out-of-Stock Medicines"
+                value={data.summary?.out_of_stock_medicines_count ?? 'Unavailable'}
+                icon={AlertCircle}
+                bg="bg-red-100"
+                color="text-[#DC2626]"
+                note="Active items with 0 usable units"
+                href="/dashboard/pharmacist/inventory?tab=catalog&active=active&stock=OUT_OF_STOCK"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <StatCard
+                label="Pending Prescriptions"
+                value={data.stats.pendingPrescriptions ?? 'Unavailable'}
+                icon={ClipboardCheck}
+                bg="bg-teal-100"
+                color="text-[#0F766E]"
+                note="Live DB count"
+                href="/dashboard/pharmacist/dispensing?status=PENDING"
+              />
+              <StatCard
+                label="Emergency Requests"
+                value={data.stats.pendingEmergency ?? 'Unavailable'}
+                icon={Siren}
+                bg="bg-red-100"
+                color="text-[#DC2626]"
+                note="Live DB count"
+                href="/dashboard/pharmacist/emergency"
+              />
+              <StatCard
+                label="Active Suppliers"
+                value={data.supplierSummary?.active_suppliers ?? 'Unavailable'}
+                icon={Building2}
+                bg="bg-indigo-100"
+                color="text-indigo-700"
+                note={
+                  data.supplierSummary
+                    ? `${data.supplierSummary.total_active_listings} active listings`
+                    : 'Live supplier directory'
+                }
+                href="/dashboard/pharmacist/suppliers?active=active"
+              />
+              <StatCard
+                label="Expiring / Expired Batches"
+                value={
+                  data.summary
+                    ? `${data.summary.expiring_soon_batches_count} / ${data.summary.expired_batches_count}`
+                    : (data.stats.expiringBatches ?? 'Unavailable')
+                }
+                icon={Clock}
+                bg="bg-orange-100"
+                color="text-orange-700"
+                note="Within 30 days / expired (IST)"
+                href="/dashboard/pharmacist/inventory?tab=batches&expiry=EXPIRING_SOON"
+              />
+            </div>
           </div>
+
+          {/* Live Incoming Prescriptions Inbox & Notifications */}
+          <PharmacistInboxPanel
+            incomingPrescriptions={data.incomingPrescriptions}
+            notifications={data.notifications}
+          />
+
+          {/* Live Inventory Alerts */}
+          <section
+            aria-labelledby="live-inventory-alerts-heading"
+            className="space-y-3"
+          >
+            <h2
+              id="live-inventory-alerts-heading"
+              className="text-sm font-semibold text-foreground"
+            >
+              Live Inventory Alerts
+            </h2>
+            <div className="grid gap-3 md:grid-cols-2">
+              <Link
+                href="/dashboard/pharmacist/inventory?tab=catalog&active=active&stock=OUT_OF_STOCK"
+                className="flex items-start justify-between gap-3 rounded-xl border border-border bg-card p-4 smooth-interaction hover:border-primary/30"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-[#0F172A]">
+                    {data.alerts.outOfStockMedicines.length} active out-of-stock
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {data.alerts.outOfStockMedicines.length > 0
+                      ? data.alerts.outOfStockMedicines
+                          .slice(0, 3)
+                          .map((m) => m.name)
+                          .join(', ')
+                      : 'All active catalog items have usable inventory.'}
+                  </p>
+                </div>
+                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/dashboard/pharmacist/inventory?tab=catalog&active=active&stock=LOW_STOCK"
+                className="flex items-start justify-between gap-3 rounded-xl border border-border bg-card p-4 smooth-interaction hover:border-primary/30"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-[#0F172A]">
+                    {data.alerts.lowStockMedicines.length} active low-stock
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {data.alerts.lowStockMedicines.length > 0
+                      ? data.alerts.lowStockMedicines
+                          .slice(0, 3)
+                          .map((m) => `${m.name} (${m.usable_stock} ${m.unit})`)
+                          .join(', ')
+                      : 'No active medicines below reorder threshold.'}
+                  </p>
+                </div>
+                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/dashboard/pharmacist/inventory?tab=batches&expiry=EXPIRING_SOON"
+                className="flex items-start justify-between gap-3 rounded-xl border border-border bg-card p-4 smooth-interaction hover:border-primary/30"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-[#0F172A]">
+                    {data.alerts.expiringSoonBatches.length} expiring within 30 days (IST)
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {data.alerts.expiringSoonBatches.length > 0
+                      ? data.alerts.expiringSoonBatches
+                          .slice(0, 2)
+                          .map((b) => `${b.medicine_name} (${b.batch_number})`)
+                          .join(', ')
+                      : 'No stocked batches expiring soon.'}
+                  </p>
+                </div>
+                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/dashboard/pharmacist/inventory?tab=batches&expiry=EXPIRED"
+                className="flex items-start justify-between gap-3 rounded-xl border border-border bg-card p-4 smooth-interaction hover:border-primary/30"
+              >
+                <div>
+                  <p className="text-sm font-semibold text-[#0F172A]">
+                    {data.alerts.expiredBatches.length} expired with remaining stock
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {data.alerts.expiredBatches.length > 0
+                      ? data.alerts.expiredBatches
+                          .slice(0, 2)
+                          .map((b) => `${b.medicine_name} (${b.batch_number})`)
+                          .join(', ')
+                      : 'All expired stock has been written off.'}
+                  </p>
+                </div>
+                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+
+          {/* Live Recent Stock Activity */}
+          <section
+            aria-labelledby="live-recent-activity-heading"
+            className="premium-card overflow-hidden"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
+              <div>
+                <h2
+                  id="live-recent-activity-heading"
+                  className="text-sm font-semibold text-[#0F172A]"
+                >
+                  Recent Stock Activity
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Latest 5 stock movements from the live pharmacy ledger.
+                </p>
+              </div>
+              <Link
+                href="/dashboard/pharmacist/inventory?tab=transactions"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F766E] hover:underline"
+              >
+                View Complete Ledger
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+            {data.recentTransactions.length === 0 ? (
+              <div className="px-5 py-8 text-center text-xs text-muted-foreground">
+                No stock transactions recorded yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-border bg-slate-50/90 text-xs text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="px-5 py-3 font-semibold">Medicine</th>
+                      <th scope="col" className="px-4 py-3 font-semibold">Type</th>
+                      <th scope="col" className="px-4 py-3 font-semibold">Signed Qty</th>
+                      <th scope="col" className="px-5 py-3 text-right font-semibold">Timestamp (IST)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {data.recentTransactions.map((txn) => (
+                      <tr key={txn.id} className="hover:bg-slate-50/60">
+                        <td className="px-5 py-3 text-xs font-semibold text-[#0F172A]">
+                          {txn.medicine_name}
+                          {txn.batch_number && (
+                            <span className="block font-mono text-[11px] font-normal text-muted-foreground">
+                              {txn.batch_number}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <StockTransactionTypeBadge type={txn.transaction_type} />
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-xs font-bold tabular-nums">
+                          <span className={txn.quantity > 0 ? 'text-emerald-700' : 'text-[#DC2626]'}>
+                            {txn.quantity > 0 ? `+${txn.quantity}` : txn.quantity} {txn.medicine_unit}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-5 py-3 text-right text-xs text-muted-foreground">
+                          {formatPharmacyISTDateTime(txn.transacted_at)} IST
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
 
           <div
             role="status"
             className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-700"
           >
             <p className="font-semibold text-[#0F172A]">
-              Live Inventory Write &amp; Inbox RPCs Pending Supabase Integration
+              Live Inventory, Supplier &amp; Dispensing RPCs Active · Live EMF Hopping Pending Migration 032
             </p>
             <p className="mt-1">
-              Detailed inventory alerts, incoming prescription packing, and
-              stock ledger will connect to live Supabase RPCs after team
-              synchronization.
-              {data.isDevelopment && (
-                <>
-                  {' '}
-                  For local fictional preview, set{' '}
-                  <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px]">
-                    PHARMACY_MOCK_MODE=true
-                  </code>{' '}
-                  in <code>.env.local</code> and restart the dev server.
-                </>
-              )}
+              Medicine catalog, inventory batches, stock ledger, supplier
+              management, incoming prescriptions, packing, and FEFO dispensing
+              are connected to live Supabase RPCs.
             </p>
           </div>
         </>

@@ -158,6 +158,7 @@ export type ReceiveStockInput = {
   expiry_date: string
   supplier_id?: string | null
   notes?: string | null
+  idempotency_key?: string
 }
 
 export type AdjustStockInput = {
@@ -168,6 +169,7 @@ export type AdjustStockInput = {
   notes: string
   reference_id?: string | null
   reference_type?: string | null
+  idempotency_key?: string
 }
 
 export type StockMutationResult = {

@@ -225,6 +225,13 @@ export type PharmacistDashboardData =
     }
   | {
       mode: 'live'
+      summary: PharmacyInventorySummary | null
+      dispensingSummary: DispensingQueueSummary | null
+      supplierSummary: SupplierSummary | null
+      incomingPrescriptions: DispensingPrescriptionQueueItem[]
+      notifications: PreviewPrescriptionNotification[]
+      alerts: PharmacistDashboardAlerts
+      recentTransactions: StockTransactionWithDetails[]
       stats: {
         pendingPrescriptions: number | null
         pendingEmergency: number | null
@@ -296,13 +303,30 @@ export async function getPharmacistDashboardData(): Promise<PharmacistDashboardD
     }
   }
 
-  // Live mode (or production): preserve safe read-only Supabase counts.
+  // Live mode (or production): connect Migration 030 live inventory & supplier
+  // RPCs alongside safe read-only prescription/emergency counts.
   // Never silently fall back to mock data.
   const supabase = await createClient()
+  const repo = getPharmacyRepository(user.id)
   const today = getTodayISTDate()
   const expiryLimit = addDaysToISTDate(today, 30)
 
-  const [prescriptions, emergency, medicines, batches] = await Promise.all([
+  const [
+    prescriptions,
+    emergency,
+    medicines,
+    batches,
+    summaryRes,
+    dispensingSummaryRes,
+    supplierRes,
+    incomingRxRes,
+    notificationsRes,
+    lowStockRes,
+    outOfStockRes,
+    expiringSoonRes,
+    expiredRes,
+    recentTxnsRes,
+  ] = await Promise.all([
     supabase
       .from('prescriptions')
       .select('*', { count: 'exact', head: true })
@@ -323,19 +347,74 @@ export async function getPharmacistDashboardData(): Promise<PharmacistDashboardD
       .select('*', { count: 'exact', head: true })
       .gte('expiry_date', today)
       .lte('expiry_date', expiryLimit),
+
+    repo.getInventorySummary().catch(() => null),
+    repo.getDispensingQueueSummary().catch(() => null),
+    repo.getSupplierSummary().catch(() => null),
+    repo
+      .listDispensingPrescriptions({ status: 'PENDING' })
+      .catch(() => [] as DispensingPrescriptionQueueItem[]),
+    repo
+      .listPrescriptionNotifications()
+      .catch(() => [] as PreviewPrescriptionNotification[]),
+    repo
+      .listMedicines({ isActive: true, stockStatus: 'LOW_STOCK' })
+      .catch(() => [] as MedicineWithStockSummary[]),
+    repo
+      .listMedicines({ isActive: true, stockStatus: 'OUT_OF_STOCK' })
+      .catch(() => [] as MedicineWithStockSummary[]),
+    repo
+      .listBatches({
+        expiryStatus: 'EXPIRING_SOON',
+        stockAvailability: 'in_stock',
+      })
+      .catch(() => [] as InventoryBatchWithDetails[]),
+    repo
+      .listBatches({
+        expiryStatus: 'EXPIRED',
+        stockAvailability: 'in_stock',
+      })
+      .catch(() => [] as InventoryBatchWithDetails[]),
+    repo
+      .listStockTransactions({ limit: 5 })
+      .catch(() => [] as StockTransactionWithDetails[]),
   ])
 
   const hasQueryError = Boolean(
-    prescriptions.error || emergency.error || medicines.error || batches.error
+    prescriptions.error ||
+      emergency.error ||
+      medicines.error ||
+      batches.error ||
+      !summaryRes ||
+      !supplierRes ||
+      !dispensingSummaryRes
   )
 
   return {
     mode: 'live',
+    summary: summaryRes,
+    dispensingSummary: dispensingSummaryRes,
+    supplierSummary: supplierRes,
+    incomingPrescriptions: incomingRxRes,
+    notifications: notificationsRes,
+    alerts: {
+      lowStockMedicines: lowStockRes,
+      outOfStockMedicines: outOfStockRes,
+      expiringSoonBatches: expiringSoonRes,
+      expiredBatches: expiredRes,
+    },
+    recentTransactions: recentTxnsRes,
     stats: {
-      pendingPrescriptions: prescriptions.error ? null : prescriptions.count,
+      pendingPrescriptions:
+        dispensingSummaryRes?.pending_prescriptions ??
+        (prescriptions.error ? null : prescriptions.count),
       pendingEmergency: emergency.error ? null : emergency.count,
-      medicineCount: medicines.error ? null : medicines.count,
-      expiringBatches: batches.error ? null : batches.count,
+      medicineCount:
+        summaryRes?.active_medicines ??
+        (medicines.error ? null : medicines.count),
+      expiringBatches:
+        summaryRes?.expiring_soon_batches_count ??
+        (batches.error ? null : batches.count),
       hasQueryError,
     },
     isDevelopment: process.env.NODE_ENV === 'development',

@@ -57,8 +57,8 @@ import type {
   ToggleMedicineStatusInput,
   UpdateMedicineInput,
 } from './types'
-import { PharmacyRepositoryError } from './types'
 import { getIsolatedMockPharmacyRepository } from './mock-repository'
+import { createSupabasePharmacyRepository } from './supabase-repository'
 
 // ─── Replaceable Pharmacy Repository Contract ─────────────────────────────────
 
@@ -251,34 +251,16 @@ export function getPharmacyDataSourceMode(): PharmacyDataSourceMode {
 /**
  * Returns the active PharmacyRepository for an authenticated actor.
  *
- * - Only returns the actor-isolated in-memory mock repository when NODE_ENV is
+ * - Returns the actor-isolated in-memory mock repository ONLY when NODE_ENV is
  *   development/test AND PHARMACY_MOCK_MODE="true" AND PHARMACY_DATA_SOURCE!=="supabase".
- * - In production, when opt-in is not set, or when live Supabase mode is selected,
- *   fails closed with an explicit PharmacyRepositoryError. Never silently substitutes
- *   mock data for live operations.
+ * - In production, when PHARMACY_DATA_SOURCE="supabase", or when PHARMACY_MOCK_MODE
+ *   is disabled, returns the live authenticated Supabase repository (Migration 030).
+ * - Never silently falls back to mock data when live mode is active or fails.
  */
 export function getPharmacyRepository(actorId: string): PharmacyRepository {
-  const env = process.env.NODE_ENV
-  if (env !== 'development' && env !== 'test') {
-    throw new PharmacyRepositoryError(
-      'MOCK_MODE_DISABLED',
-      'Pharmacy mock mode is disabled outside development. Wire the live Supabase pharmacy repository before deploying.'
-    )
+  if (isPharmacyMockModeEnabled()) {
+    return getIsolatedMockPharmacyRepository(actorId)
   }
 
-  if (process.env.PHARMACY_DATA_SOURCE === 'supabase') {
-    throw new PharmacyRepositoryError(
-      'NOT_IMPLEMENTED',
-      'Live Supabase pharmacy repository is not yet implemented. Do not fall back to mock data when live mode is selected.'
-    )
-  }
-
-  if (process.env.PHARMACY_MOCK_MODE !== 'true') {
-    throw new PharmacyRepositoryError(
-      'MOCK_MODE_DISABLED',
-      'Pharmacy mock preview mode is not enabled. Set PHARMACY_MOCK_MODE=true in local development to preview with fictional data.'
-    )
-  }
-
-  return getIsolatedMockPharmacyRepository(actorId)
+  return createSupabasePharmacyRepository()
 }

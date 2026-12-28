@@ -1,25 +1,94 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { Heart, ChevronLeft, ChevronRight, Menu, X, LogOut, Bell } from 'lucide-react'
 import { logoutAction } from '@/lib/auth/actions'
 import { ROLE_META, ROLE_NAV, type NavItem } from '@/lib/rbac/config'
 import type { UserRole } from '@/types/database'
 
+// ─── Active Route Matcher (Pathname + Query-Aware) ───────────────────────────
+
+function isNavItemActive(
+  href: string,
+  pathname: string,
+  searchParams: URLSearchParams,
+  dashboardRootPath: string,
+  allNavItems: NavItem[]
+): boolean {
+  const [itemPath, itemQueryString] = href.split('?')
+
+  if (itemQueryString) {
+    if (pathname !== itemPath) return false
+    const itemParams = new URLSearchParams(itemQueryString)
+    const itemTab = itemParams.get('tab')
+    const itemAction = itemParams.get('action')
+    const currentTab = searchParams.get('tab')
+    const currentAction = searchParams.get('action')
+
+    if (itemAction) {
+      return currentTab === itemTab && currentAction === itemAction
+    }
+
+    // Prevent Receive Stock (?tab=batches&action=receive) from also lighting up Inventory Batches (?tab=batches)
+    if (currentAction === 'receive') {
+      return false
+    }
+
+    if (itemTab === 'catalog') {
+      return currentTab === 'catalog' || !currentTab
+    }
+
+    return currentTab === itemTab
+  }
+
+  // Exact match for role dashboard overview roots so sub-routes don't double-highlight Overview
+  if (itemPath === dashboardRootPath) {
+    return pathname === itemPath
+  }
+
+  const matchesPath =
+    pathname === itemPath ||
+    (itemPath !== '/dashboard' && pathname.startsWith(`${itemPath}/`))
+
+  if (!matchesPath) return false
+
+  // Highlight only the most specific matching nav item (e.g., /invoices/new over /invoices)
+  const hasMoreSpecificMatch = allNavItems.some((other) => {
+    if (other.href === href || other.comingSoon || other.disabled) return false
+    const [otherPath, otherQuery] = other.href.split('?')
+    if (otherQuery) return false
+    if (otherPath.length <= itemPath.length) return false
+    return pathname === otherPath || pathname.startsWith(`${otherPath}/`)
+  })
+
+  return !hasMoreSpecificMatch
+}
+
 // ─── Sidebar Nav Item ────────────────────────────────────────────────────────
 
 function SidebarNavItem({
   item,
+  allNavItems,
   collapsed,
+  dashboardRootPath,
 }: {
   item: NavItem
+  allNavItems: NavItem[]
   collapsed: boolean
+  dashboardRootPath: string
 }) {
   const pathname = usePathname()
+  const searchParams = useSearchParams()
   const Icon = item.icon
-  const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(`${item.href}/`))
+  const isActive = isNavItemActive(
+    item.href,
+    pathname,
+    searchParams,
+    dashboardRootPath,
+    allNavItems
+  )
 
   if (item.disabled || item.comingSoon) {
     return (
@@ -59,7 +128,7 @@ function SidebarNavItem({
         }`}
         title={collapsed ? item.label : undefined}
         aria-label={collapsed ? item.label : undefined}
-        aria-current={pathname === item.href ? "page" : undefined}
+        aria-current={isActive ? 'page' : undefined}
       >
         <Icon className="h-4 w-4 shrink-0" />
         {!collapsed && <span>{item.label}</span>}
@@ -110,11 +179,19 @@ function Sidebar({
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto py-4 px-2">
-        <ul className="space-y-1">
-          {navItems.map((item) => (
-            <SidebarNavItem key={item.href} item={item} collapsed={collapsed} />
-          ))}
-        </ul>
+        <Suspense fallback={null}>
+          <ul className="space-y-1">
+            {navItems.map((item) => (
+              <SidebarNavItem
+                key={item.href}
+                item={item}
+                allNavItems={navItems}
+                collapsed={collapsed}
+                dashboardRootPath={meta.dashboardPath}
+              />
+            ))}
+          </ul>
+        </Suspense>
       </nav>
 
       {/* Role badge */}
@@ -151,6 +228,60 @@ function Sidebar({
 
 // ─── Mobile Drawer ────────────────────────────────────────────────────────────
 
+function MobileDrawerNavList({
+  navItems,
+  dashboardRootPath,
+  onClose,
+}: {
+  navItems: NavItem[]
+  dashboardRootPath: string
+  onClose: () => void
+}) {
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+
+  return (
+    <ul className="space-y-1">
+      {navItems.map((item) => {
+        const Icon = item.icon
+        const isActive = isNavItemActive(
+          item.href,
+          pathname,
+          searchParams,
+          dashboardRootPath,
+          navItems
+        )
+        if (item.comingSoon || item.disabled) {
+          return (
+            <li key={item.href}>
+              <span className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/50 cursor-not-allowed">
+                <Icon className="h-4 w-4" />
+                <span className="flex-1">{item.label}</span>
+                <span className="text-[9px] font-semibold bg-white/10 text-white/50 px-1.5 py-0.5 rounded">Soon</span>
+              </span>
+            </li>
+          )
+        }
+        return (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              onClick={onClose}
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium smooth-interaction focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 ${
+                isActive ? 'bg-teal-700 text-white shadow-sm ring-1 ring-inset ring-white/10' : 'text-white/70 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {item.label}
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 function MobileDrawer({
   role,
   navItems,
@@ -165,7 +296,6 @@ function MobileDrawer({
   onClose: () => void
 }) {
   const meta = ROLE_META[role]
-  const pathname = usePathname()
 
   return (
     <>
@@ -192,38 +322,13 @@ function MobileDrawer({
         </div>
 
         <nav className="flex-1 overflow-y-auto py-4 px-2">
-          <ul className="space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon
-              const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(`${item.href}/`))
-              if (item.comingSoon || item.disabled) {
-                return (
-                  <li key={item.href}>
-                    <span className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-white/50 cursor-not-allowed">
-                      <Icon className="h-4 w-4" />
-                      <span className="flex-1">{item.label}</span>
-                      <span className="text-[9px] font-semibold bg-white/10 text-white/50 px-1.5 py-0.5 rounded">Soon</span>
-                    </span>
-                  </li>
-                )
-              }
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={onClose}
-                    aria-current={pathname === item.href ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium smooth-interaction focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-300 ${
-                      isActive ? 'bg-teal-700 text-white shadow-sm ring-1 ring-inset ring-white/10' : 'text-white/70 hover:bg-white/10 hover:text-white'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {item.label}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+          <Suspense fallback={null}>
+            <MobileDrawerNavList
+              navItems={navItems}
+              dashboardRootPath={meta.dashboardPath}
+              onClose={onClose}
+            />
+          </Suspense>
         </nav>
 
         <div className="px-3 pb-4">

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
-import { Clock } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowUpRight, Clock } from 'lucide-react'
 
 export { DashboardShell } from './shell-client'
 
@@ -12,6 +13,7 @@ export function StatCard({
   color = 'text-[#0F766E]',
   bg = 'bg-[#0F766E]/10',
   note,
+  href,
 }: {
   label: string
   value: string | number
@@ -19,9 +21,14 @@ export function StatCard({
   color?: string
   bg?: string
   note?: string
+  href?: string
 }) {
-  return (
-    <div className="premium-card group relative h-full overflow-hidden p-5 sm:p-6">
+  const cardBody = (
+    <div
+      className={`premium-card group relative h-full overflow-hidden p-5 sm:p-6 ${
+        href ? 'cursor-pointer hover:border-primary/40' : ''
+      }`}
+    >
 
       {/* Decorative accent */}
       <div
@@ -60,14 +67,36 @@ export function StatCard({
 
       </div>
 
-      {/* Bottom accent */}
-      <div
-        aria-hidden="true"
-        className={`mt-5 h-1 w-10 rounded-full ${bg}`}
-      />
+      {/* Bottom accent + optional interactive cue */}
+      <div className="mt-5 flex items-center justify-between">
+        <div
+          aria-hidden="true"
+          className={`h-1 w-10 rounded-full ${bg}`}
+        />
+        {href && (
+          <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-muted-foreground transition-colors group-hover:text-primary">
+            View
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+        )}
+      </div>
 
     </div>
   )
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        aria-label={`${label}: ${value}`}
+        className="block h-full rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        {cardBody}
+      </Link>
+    )
+  }
+
+  return cardBody
 }
 
 // ─── Coming Soon Card ──────────────────────────────────

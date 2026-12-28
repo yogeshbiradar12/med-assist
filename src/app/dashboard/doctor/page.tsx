@@ -4,7 +4,8 @@ import { getTodayAppointmentStats } from '@/lib/appointments/queries'
 import { getAdmissionStats } from '@/lib/admissions/queries'
 import { getDoctorConsultationStats } from '@/lib/encounters/queries'
 import { getDoctorPrescriptionStats } from '@/lib/prescriptions/queries'
-import { StatCard, ComingSoonCard } from '@/components/dashboard/shell'
+import { getLabDashboardStats } from '@/lib/laboratory/queries'
+import { StatCard } from '@/components/dashboard/shell'
 import {
   CalendarDays,
   Heart,
@@ -13,6 +14,7 @@ import {
   ArrowRight,
   Bed,
   Pill,
+  FlaskConical,
 } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -24,11 +26,13 @@ export default async function DoctorDashboardPage() {
   const [
     consultationStats,
     prescriptionStats,
+    labStats,
     fallbackApptStats,
     fallbackAdmStats,
   ] = await Promise.all([
     getDoctorConsultationStats().catch(() => null),
     getDoctorPrescriptionStats().catch(() => null),
+    getLabDashboardStats().catch(() => null),
     getTodayAppointmentStats(user.id),
     getAdmissionStats().catch(() => ({
       activeCount: 0,
@@ -228,7 +232,31 @@ export default async function DoctorDashboardPage() {
               </Link>
             </div>
           </div>
-          <ComingSoonCard title="Lab Orders" description="Order and review diagnostic laboratory tests." />
+          <div className="premium-card flex min-h-[200px] flex-col justify-between p-6">
+            <div>
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
+                <FlaskConical className="h-6 w-6" />
+              </div>
+              <h3 className="text-base font-semibold tracking-tight text-card-foreground">
+                Lab Orders
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                Order diagnostic laboratory tests and review finalized reports
+                {labStats
+                  ? ` (${labStats.pendingOrders + labStats.inProgressOrders} active · ${labStats.completedOrders} completed).`
+                  : '.'}
+              </p>
+            </div>
+            <div className="mt-4">
+              <Link
+                href="/dashboard/doctor/lab-orders"
+                className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+              >
+                Open Lab Orders
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </div>

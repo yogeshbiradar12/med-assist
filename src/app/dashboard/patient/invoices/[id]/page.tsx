@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { requirePageAuth } from '@/lib/auth/authorization'
-import { getLivePatientPortalGate } from '@/lib/patient-portal/queries'
+import { getLivePatientPortalGate } from '@/lib/patient-portal/preview-queries'
 import { PatientUnavailableCard } from '@/components/patient-portal/patient-unavailable-card'
 
 export const dynamic = 'force-dynamic'

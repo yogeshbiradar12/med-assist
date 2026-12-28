@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { AlertCircle, ArrowLeft, ShieldAlert } from 'lucide-react'
 
 import { requirePageAuth } from '@/lib/auth/authorization'
-import { getAdminPatientSimulatorPageData } from '@/lib/patient-portal/queries'
+import { getAdminPatientSimulatorPageData } from '@/lib/patient-portal/preview-queries'
 import type { PatientPortalTab } from '@/lib/patient-portal/types'
 import { PatientPortalWorkspace } from '@/components/patient-portal/patient-portal-workspace'
 import { PreviewModeBanner } from '@/components/pharmacy/pharmacy-badges'

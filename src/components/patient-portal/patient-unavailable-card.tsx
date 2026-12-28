@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, ShieldAlert, UserCheck } from 'lucide-react'
-import type { LivePatientPortalGateResult } from '@/lib/patient-portal/queries'
+import type { LivePatientPortalGateResult } from '@/lib/patient-portal/preview-queries'
 
 export function PatientUnavailableCard({
   title,

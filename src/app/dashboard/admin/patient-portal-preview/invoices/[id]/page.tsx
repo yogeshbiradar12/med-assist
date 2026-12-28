@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { AlertCircle, ShieldAlert } from 'lucide-react'
 
 import { requirePageAuth } from '@/lib/auth/authorization'
-import { getAdminPatientInvoicePreviewData } from '@/lib/patient-portal/queries'
+import { getAdminPatientInvoicePreviewData } from '@/lib/patient-portal/preview-queries'
 import { PatientInvoiceDetailView } from '@/components/patient-portal/patient-invoice-detail-view'
 
 export const dynamic = 'force-dynamic'

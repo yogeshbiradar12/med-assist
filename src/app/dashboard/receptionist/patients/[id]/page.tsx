@@ -15,6 +15,8 @@ import {
 
 import { requirePageAuth } from '@/lib/auth/authorization'
 import { getPatientById } from '@/lib/patients/queries'
+import { getPatientAccountLinkInfo } from '@/lib/patient-portal/queries'
+import { PatientAccountLinkingCard } from '@/components/patients/patient-account-linking-card'
 
 export const metadata = {
   title: 'Patient Details',
@@ -87,11 +89,14 @@ export default function PatientDetailsPage({
 async function PatientDetailsContent({
   params,
 }: PageProps) {
-  await requirePageAuth(BASE_PATH)
+  const user = await requirePageAuth(BASE_PATH)
 
   const { id } = await params
 
-  const patient = await getPatientById(id)
+  const [patient, linkInfo] = await Promise.all([
+    getPatientById(id),
+    getPatientAccountLinkInfo(id),
+  ])
 
   if (!patient) {
     notFound()
@@ -161,6 +166,16 @@ async function PatientDetailsContent({
         </div>
 
       </div>
+
+      {/* Patient portal account linking */}
+
+      <PatientAccountLinkingCard
+        patientId={patient.id}
+        patientName={patient.full_name}
+        patientMrn={patient.mrn}
+        linkInfo={linkInfo}
+        canUnlink={user.profile.role === 'ADMIN'}
+      />
 
       {/* Personal information */}
 

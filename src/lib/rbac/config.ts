@@ -20,6 +20,7 @@ import {
   Settings,
   Shield,
   Stethoscope,
+  UserRound,
   Users,
 } from 'lucide-react'
 
@@ -215,9 +216,8 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
     },
     {
       label: 'Lab Orders',
-      href: '/dashboard/doctor/lab',
+      href: '/dashboard/doctor/lab-orders',
       icon: FlaskConical,
-      comingSoon: true,
     },
   ],
 
@@ -259,7 +259,6 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       label: 'Patient Registration',
       href: '/dashboard/receptionist/patients',
       icon: Users,
-      comingSoon: true,
     },
     {
       label: 'Appointments',
@@ -328,22 +327,19 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       icon: LayoutDashboard,
     },
     {
-      label: 'Pending Orders',
+      label: 'Lab Orders',
       href: '/dashboard/lab/orders',
       icon: ClipboardList,
-      comingSoon: true,
     },
     {
-      label: 'Enter Results',
+      label: 'Results',
       href: '/dashboard/lab/results',
       icon: FlaskConical,
-      comingSoon: true,
     },
     {
-      label: 'Completed Tests',
-      href: '/dashboard/lab/completed',
+      label: 'Test Catalog',
+      href: '/dashboard/lab/tests',
       icon: Activity,
-      comingSoon: true,
     },
   ],
 
@@ -382,6 +378,11 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       icon: LayoutDashboard,
     },
     {
+      label: 'Medical Profile',
+      href: '/dashboard/patient/profile',
+      icon: UserRound,
+    },
+    {
       label: 'Appointments',
       href: '/dashboard/patient/appointments',
       icon: ClipboardList,
@@ -392,22 +393,25 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       icon: Bed,
     },
     {
+      label: 'Medical Records',
+      href: '/dashboard/patient/medical-records',
+      icon: Stethoscope,
+    },
+    {
       label: 'Prescriptions',
       href: '/dashboard/patient/prescriptions',
       icon: Pill,
-      comingSoon: true,
     },
     {
-      label: 'Lab Results',
-      href: '/dashboard/patient/lab',
+      label: 'Lab Reports',
+      href: '/dashboard/patient/lab-reports',
       icon: FlaskConical,
-      comingSoon: true,
     },
     {
-  label: 'Activate Staff Account',
-  href: '/dashboard/patient/activate-staff',
-  icon: Shield,
-},
+      label: 'Activate Staff Account',
+      href: '/dashboard/patient/activate-staff',
+      icon: Shield,
+    },
     {
       label: 'Invoices',
       href: '/dashboard/patient/invoices',
@@ -474,6 +478,15 @@ export const PERMISSIONS = {
    canWritePatients: [
     'ADMIN',
     'RECEPTIONIST',
+  ] as UserRole[],
+
+  canLinkPatientAccounts: [
+    'ADMIN',
+    'RECEPTIONIST',
+  ] as UserRole[],
+
+  canUnlinkPatientAccounts: [
+    'ADMIN',
   ] as UserRole[],
 
   canManageAppointments: [
@@ -570,6 +583,26 @@ export const PERMISSIONS = {
   canRunLab: [
     'ADMIN',
     'LAB_STAFF',
+  ] as UserRole[],
+
+  canOrderLabTests: [
+    'DOCTOR',
+  ] as UserRole[],
+
+  canProcessLabOrders: [
+    'LAB_STAFF',
+  ] as UserRole[],
+
+  canManageLabCatalog: [
+    'ADMIN',
+  ] as UserRole[],
+
+  canViewLabData: [
+    'ADMIN',
+    'DOCTOR',
+    'LAB_STAFF',
+    'NURSE',
+    'PATIENT',
   ] as UserRole[],
 
   canManageBilling: [

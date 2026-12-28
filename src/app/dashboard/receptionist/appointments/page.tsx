@@ -11,23 +11,32 @@ import {
   UserRound,
   Filter,
   AlertCircle,
+  Hourglass,
+  Inbox,
+  Phone,
 } from 'lucide-react'
 
 import { requirePageAuth } from '@/lib/auth/authorization'
 import {
   getAppointments,
   getBookingDoctors,
+  getReceptionistAppointmentRequests,
 } from '@/lib/appointments/queries'
 import {
+  APPOINTMENT_REQUEST_STATUSES,
+  APPOINTMENT_REQUEST_STATUS_META,
   APPOINTMENT_STATUSES,
   APPOINTMENT_STATUS_META,
   formatISTDate,
+  formatISTDateTime,
   formatISTTime,
   getISTDateString,
   getISTTodayDateString,
 } from '@/lib/appointments/utils'
 import { AppointmentStatusBadge } from '@/components/appointments/status-badge'
+import { AppointmentRequestStatusBadge } from '@/components/appointments/request-status-badge'
 import { AppointmentStatusActions } from '@/components/appointments/status-action-buttons'
+import { AppointmentRequestVerificationActions } from '@/components/appointments/request-verification-actions'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,6 +52,7 @@ type PageProps = {
     date?: string
     doctor?: string
     status?: string
+    reqStatus?: string
   }>
 }
 
@@ -85,6 +95,8 @@ async function ReceptionistAppointmentsContent({
   const doctorId =
     typeof params.doctor === 'string' ? params.doctor.trim() : ''
   const status = typeof params.status === 'string' ? params.status.trim() : ''
+  const reqStatus =
+    typeof params.reqStatus === 'string' ? params.reqStatus.trim() : ''
 
   const now = new Date()
   const todayIST = getISTTodayDateString(now)
@@ -93,10 +105,13 @@ async function ReceptionistAppointmentsContent({
   let appointmentsResult: Awaited<ReturnType<typeof getAppointments>> | null =
     null
   let bookingDoctors: Awaited<ReturnType<typeof getBookingDoctors>> = []
+  let requestsResult: Awaited<
+    ReturnType<typeof getReceptionistAppointmentRequests>
+  > | null = null
   let errorMessage = ''
 
   try {
-    const [appts, doctors] = await Promise.all([
+    const [appts, doctors, reqs] = await Promise.all([
       getAppointments({
         search,
         date,
@@ -104,9 +119,11 @@ async function ReceptionistAppointmentsContent({
         status,
       }),
       getBookingDoctors().catch(() => []),
+      getReceptionistAppointmentRequests(reqStatus).catch(() => null),
     ])
     appointmentsResult = appts
     bookingDoctors = doctors
+    requestsResult = reqs
   } catch {
     errorMessage =
       'Unable to load appointments right now. Please refresh and try again.'
@@ -270,6 +287,208 @@ async function ReceptionistAppointmentsContent({
           </div>
         </div>
       </div>
+
+      {/* Patient Appointment Requests Verification Queue */}
+      <section id="requests" className="premium-card overflow-hidden">
+        <div className="border-b p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className="premium-icon bg-amber-50 text-amber-700">
+                <Hourglass className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-semibold text-[#0F172A]">
+                    Appointment Requests
+                  </h2>
+                  {requestsResult && (
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        requestsResult.pendingCount > 0
+                          ? 'bg-amber-100 text-amber-900'
+                          : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {requestsResult.pendingCount} Pending
+                    </span>
+                  )}
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Verify patient self-service booking requests before confirming
+                  slots into the doctor&apos;s queue.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <Link
+                href={`${BASE_PATH}#requests`}
+                className={`rounded-lg border px-3 py-1.5 font-medium transition-colors ${
+                  !requestsResult?.statusFilter
+                    ? 'border-teal-700 bg-teal-700 text-white'
+                    : 'border-border bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                All
+              </Link>
+              {APPOINTMENT_REQUEST_STATUSES.map((st) => (
+                <Link
+                  key={st}
+                  href={`${BASE_PATH}?reqStatus=${st}#requests`}
+                  className={`rounded-lg border px-3 py-1.5 font-medium transition-colors ${
+                    requestsResult?.statusFilter === st
+                      ? 'border-teal-700 bg-teal-700 text-white'
+                      : 'border-border bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {APPOINTMENT_REQUEST_STATUS_META[st].label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {!requestsResult ? (
+          <div className="p-6 text-xs text-muted-foreground">
+            Appointment request verification queue will load once migration 029
+            is applied.
+          </div>
+        ) : requestsResult.requests.length === 0 ? (
+          <div className="flex flex-col items-center px-6 py-10 text-center">
+            <div className="premium-icon mb-3 bg-slate-100 text-slate-500">
+              <Inbox className="h-5 w-5" />
+            </div>
+            <p className="text-sm font-medium text-[#0F172A]">
+              {requestsResult.statusFilter
+                ? `No ${APPOINTMENT_REQUEST_STATUS_META[requestsResult.statusFilter].label.toLowerCase()} requests`
+                : 'No patient appointment requests yet'}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Self-service booking requests submitted by linked patients will
+              appear here for verification.
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b bg-slate-50 text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-5 py-3.5 font-medium">
+                    Patient
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 font-medium">
+                    Requested Doctor &amp; Dept
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 font-medium">
+                    Requested Slot (IST)
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 font-medium">
+                    Consultation Reason
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 font-medium">
+                    Submitted &amp; Status
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 font-medium">
+                    Verification
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {requestsResult.requests.map((req) => (
+                  <tr
+                    key={req.request_id}
+                    className={`align-top transition-colors ${
+                      req.status === 'PENDING'
+                        ? 'bg-amber-50/30 hover:bg-amber-50/60'
+                        : 'hover:bg-slate-50/70'
+                    }`}
+                  >
+                    <td className="px-5 py-4">
+                      <Link
+                        href={`/dashboard/receptionist/patients/${req.patient_id}`}
+                        prefetch={false}
+                        className="font-semibold text-[#0F172A] hover:text-teal-700 hover:underline"
+                      >
+                        {req.patient_name}
+                      </Link>
+                      <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                        {req.patient_mrn}
+                      </p>
+                      {(() => {
+                        const phone = req.patient_phone?.trim() ?? ''
+                        const telHref = phone.replace(/[^\d+]/g, '')
+                        if (phone && /\d/.test(telHref)) {
+                          return (
+                            <a
+                              href={`tel:${telHref}`}
+                              className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-teal-700 hover:underline"
+                            >
+                              <Phone className="h-3.5 w-3.5 shrink-0" />
+                              <span>{phone}</span>
+                            </a>
+                          )
+                        }
+                        return (
+                          <p className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
+                            <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                            <span>Not provided</span>
+                          </p>
+                        )
+                      })()}
+                    </td>
+
+                    <td className="px-5 py-4">
+                      <p className="font-medium text-[#0F172A]">
+                        Dr. {req.doctor_name}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {req.department_name}
+                      </p>
+                    </td>
+
+                    <td className="whitespace-nowrap px-5 py-4">
+                      <p className="font-medium text-[#0F172A]">
+                        {formatISTDate(req.requested_at)}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {formatISTTime(req.requested_at)} ·{' '}
+                        {req.duration_minutes} min
+                      </p>
+                    </td>
+
+                    <td className="max-w-xs px-5 py-4">
+                      <p className="whitespace-pre-wrap text-xs leading-relaxed text-foreground">
+                        {req.reason?.trim() || (
+                          <span className="text-muted-foreground">
+                            Not specified
+                          </span>
+                        )}
+                      </p>
+                    </td>
+
+                    <td className="whitespace-nowrap px-5 py-4 space-y-1.5">
+                      <AppointmentRequestStatusBadge status={req.status} />
+                      <p className="text-[11px] text-muted-foreground">
+                        {formatISTDateTime(req.created_at)} IST
+                      </p>
+                    </td>
+
+                    <td className="min-w-[240px] px-5 py-4">
+                      <AppointmentRequestVerificationActions
+                        requestId={req.request_id}
+                        status={req.status}
+                        reviewedByName={req.reviewed_by_name}
+                        reviewedAt={req.reviewed_at}
+                        rejectionReason={req.rejection_reason}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {/* Filters and appointment listing */}
       <div className="premium-card overflow-hidden">

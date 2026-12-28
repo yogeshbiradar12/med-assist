@@ -1,4 +1,7 @@
-import type { AppointmentStatus } from '@/types/database'
+import type {
+  AppointmentRequestStatus,
+  AppointmentStatus,
+} from '@/types/database'
 
 export const IST_TIMEZONE = 'Asia/Kolkata'
 export const APPOINTMENT_SLOT_MINUTES = 30
@@ -69,6 +72,37 @@ export const APPOINTMENT_STATUS_META: Record<
     label: 'No-Show',
     badgeClass: 'border-slate-200 bg-slate-100 text-slate-700',
     dotClass: 'bg-slate-500',
+  },
+}
+
+export const APPOINTMENT_REQUEST_STATUSES: AppointmentRequestStatus[] = [
+  'PENDING',
+  'APPROVED',
+  'REJECTED',
+]
+
+export const APPOINTMENT_REQUEST_STATUS_META: Record<
+  AppointmentRequestStatus,
+  {
+    label: string
+    badgeClass: string
+    dotClass: string
+  }
+> = {
+  PENDING: {
+    label: 'Pending Verification',
+    badgeClass: 'border-amber-200 bg-amber-50 text-amber-800',
+    dotClass: 'bg-amber-500',
+  },
+  APPROVED: {
+    label: 'Approved',
+    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    dotClass: 'bg-emerald-600',
+  },
+  REJECTED: {
+    label: 'Rejected',
+    badgeClass: 'border-rose-200 bg-rose-50 text-rose-800',
+    dotClass: 'bg-rose-500',
   },
 }
 

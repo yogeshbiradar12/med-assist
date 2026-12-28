@@ -4,11 +4,14 @@ import { createClient } from '@/lib/supabase/server'
 import { getCurrentUser } from '@/lib/auth/authorization'
 import { PERMISSIONS } from '@/lib/rbac/config'
 import type {
+  AppointmentRequestStatus,
+  AppointmentRequestSummary,
   AppointmentStatus,
   AppointmentSummary,
   UserRole,
 } from '@/types/database'
 import {
+  APPOINTMENT_REQUEST_STATUSES,
   APPOINTMENT_SLOT_MINUTES,
   APPOINTMENT_STATUSES,
   getISTDateString,
@@ -461,4 +464,329 @@ export async function getTodayAppointmentStats(doctorId?: string) {
     totalCount: totalRes.count ?? 0,
     error: activeRes.error || totalRes.error,
   }
+}
+
+// ─── Patient Self-Service Booking Form Data ───────────────────────────────────
+
+export type PatientBookingFormData = {
+  linkedPatient: LinkedPatientSummary | null
+  canSubmitRequest: boolean
+  isStaffPreview: boolean
+  doctors: BookingDoctorOption[]
+  departments: BookingDepartmentOption[]
+  bookedSlots: BookedSlotRecord[]
+  ownPendingRequestSlots: string[]
+  pendingRequestCount: number
+  todayIST: string
+  serverNowIso: string
+}
+
+export async function getPatientBookingFormData(): Promise<PatientBookingFormData> {
+  const user = await getCurrentUser()
+
+  if (
+    !user ||
+    (user.profile.role !== 'PATIENT' && user.profile.role !== 'ADMIN')
+  ) {
+    throw new Error('Patient appointment booking access denied.')
+  }
+
+  const supabase = await createClient()
+  const now = new Date()
+  const todayIST = getISTTodayDateString(now)
+  const serverNowIso = now.toISOString()
+
+  const { data: patientRecord, error: patientError } = await supabase
+    .from('patients')
+    .select('id, mrn, full_name')
+    .eq('user_id', user.id)
+    .maybeSingle()
+
+  if (patientError) {
+    console.error('Patient booking profile lookup failed:', {
+      code: patientError.code,
+    })
+    throw new Error('Unable to verify your linked patient record.')
+  }
+
+  const isPatientRole = user.profile.role === 'PATIENT'
+
+  if (!patientRecord || !isPatientRole) {
+    return {
+      linkedPatient: patientRecord ?? null,
+      canSubmitRequest: false,
+      isStaffPreview: user.profile.role === 'ADMIN',
+      doctors: [],
+      departments: [],
+      bookedSlots: [],
+      ownPendingRequestSlots: [],
+      pendingRequestCount: 0,
+      todayIST,
+      serverNowIso,
+    }
+  }
+
+  const [doctorsRes, schedulesRes, slotsRes, pendingReqRes] = await Promise.all([
+    supabase.rpc('get_patient_booking_doctors'),
+    supabase
+      .from('doctor_schedules')
+      .select(
+        'id, doctor_id, department_id, day_of_week, start_time, end_time, slot_duration_minutes, max_appointments'
+      )
+      .eq('is_active', true)
+      .eq('slot_duration_minutes', APPOINTMENT_SLOT_MINUTES)
+      .order('day_of_week', { ascending: true })
+      .order('start_time', { ascending: true }),
+    supabase.rpc('get_doctor_booked_slots', { p_from_date: todayIST }),
+    supabase.rpc('get_appointment_requests', { p_status: 'PENDING' }),
+  ])
+
+  if (doctorsRes.error) {
+    console.error('Patient booking doctors lookup failed:', {
+      code: doctorsRes.error.code,
+    })
+    throw new Error(
+      'Unable to load available doctors. Ensure migration 029 is applied.'
+    )
+  }
+
+  if (schedulesRes.error) {
+    console.error('Patient booking schedules lookup failed:', {
+      code: schedulesRes.error.code,
+    })
+    throw new Error('Unable to load doctor schedules.')
+  }
+
+  if (slotsRes.error) {
+    console.error('Patient booking slots lookup failed:', {
+      code: slotsRes.error.code,
+    })
+    throw new Error('Unable to load doctor slot availability.')
+  }
+
+  const scheduleRows: DoctorScheduleWindow[] = schedulesRes.data ?? []
+  const departmentMap = new Map<string, string>()
+
+  const doctors: BookingDoctorOption[] = (doctorsRes.data ?? [])
+    .map((doc) => {
+      departmentMap.set(doc.department_id, doc.department_name)
+      const docSchedules = scheduleRows.filter(
+        (s) =>
+          s.doctor_id === doc.doctor_id &&
+          s.department_id === doc.department_id
+      )
+
+      return {
+        doctor_id: doc.doctor_id,
+        doctor_name: doc.doctor_name,
+        department_id: doc.department_id,
+        department_name: doc.department_name,
+        specialization: doc.specialization ?? null,
+        schedules: docSchedules,
+      }
+    })
+    .filter((doc) => doc.schedules.length > 0)
+
+  const departments: BookingDepartmentOption[] = Array.from(
+    departmentMap.entries()
+  )
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+
+  // Privacy-preserving booked slots: never includes other patients' IDs
+  const bookedSlots: BookedSlotRecord[] = (slotsRes.data ?? []).map((slot) => ({
+    doctor_id: slot.doctor_id,
+    patient_id: slot.is_own_appointment ? patientRecord.id : '',
+    scheduled_at: slot.scheduled_at,
+    duration_minutes: Number(slot.duration_minutes ?? APPOINTMENT_SLOT_MINUTES),
+  }))
+
+  const ownPending = (pendingReqRes.data ?? []).filter(
+    (req) => req.patient_id === patientRecord.id && req.status === 'PENDING'
+  )
+
+  return {
+    linkedPatient: patientRecord,
+    canSubmitRequest: true,
+    isStaffPreview: false,
+    doctors,
+    departments,
+    bookedSlots,
+    ownPendingRequestSlots: ownPending.map((req) => req.requested_at),
+    pendingRequestCount: ownPending.length,
+    todayIST,
+    serverNowIso,
+  }
+}
+
+// ─── Patient Portal Appointment Requests ──────────────────────────────────────
+
+export type PatientPortalAppointmentRequestsData = {
+  linkedPatient: LinkedPatientSummary | null
+  pending: AppointmentRequestSummary[]
+  rejected: AppointmentRequestSummary[]
+  approved: AppointmentRequestSummary[]
+  allRequests: AppointmentRequestSummary[]
+}
+
+export async function getPatientPortalAppointmentRequests(): Promise<PatientPortalAppointmentRequestsData> {
+  const user = await getCurrentUser()
+
+  if (
+    !user ||
+    (user.profile.role !== 'PATIENT' && user.profile.role !== 'ADMIN')
+  ) {
+    throw new Error('Appointment requests access denied.')
+  }
+
+  const supabase = await createClient()
+
+  const { data: patientRecord, error: patientError } = await supabase
+    .from('patients')
+    .select('id, mrn, full_name')
+    .eq('user_id', user.id)
+    .maybeSingle()
+
+  if (patientError || !patientRecord) {
+    return {
+      linkedPatient: null,
+      pending: [],
+      rejected: [],
+      approved: [],
+      allRequests: [],
+    }
+  }
+
+  const { data, error } = await supabase.rpc('get_appointment_requests', {
+    p_status: null,
+  })
+
+  if (error) {
+    console.error('Patient appointment requests lookup failed:', {
+      code: error.code,
+    })
+    throw new Error('Unable to load your appointment requests.')
+  }
+
+  // Strictly scope to the authenticated user's verified patient record
+  const ownRequests: AppointmentRequestSummary[] = (data ?? [])
+    .filter((req) => req.patient_id === patientRecord.id)
+    .map((req) => ({
+      ...req,
+      duration_minutes: Number(req.duration_minutes ?? APPOINTMENT_SLOT_MINUTES),
+    }))
+
+  return {
+    linkedPatient: patientRecord,
+    pending: ownRequests.filter((r) => r.status === 'PENDING'),
+    rejected: ownRequests.filter((r) => r.status === 'REJECTED'),
+    approved: ownRequests.filter((r) => r.status === 'APPROVED'),
+    allRequests: ownRequests,
+  }
+}
+
+// ─── Receptionist / Admin Appointment Requests Queue ──────────────────────────
+
+export type ReceptionistAppointmentRequestSummary = AppointmentRequestSummary & {
+  patient_phone: string | null
+}
+
+export async function getReceptionistAppointmentRequests(statusFilter?: string) {
+  const user = await getCurrentUser()
+
+  if (!user || !PERMISSIONS.canManageAppointments.includes(user.profile.role)) {
+    throw new Error('Appointment request verification access denied.')
+  }
+
+  const safeStatus =
+    statusFilter &&
+    APPOINTMENT_REQUEST_STATUSES.includes(
+      statusFilter as AppointmentRequestStatus
+    )
+      ? (statusFilter as AppointmentRequestStatus)
+      : null
+
+  const supabase = await createClient()
+  const [listRes, countRes] = await Promise.all([
+    supabase.rpc('get_appointment_requests', { p_status: safeStatus }),
+    supabase.rpc('get_pending_appointment_requests_count'),
+  ])
+
+  if (listRes.error) {
+    console.error('Receptionist appointment requests lookup failed:', {
+      code: listRes.error.code,
+    })
+    throw new Error('Unable to load appointment requests.')
+  }
+
+  const rawRequests = listRes.data ?? []
+  const uniquePatientIds = Array.from(
+    new Set(rawRequests.map((req) => req.patient_id))
+  )
+
+  // Authorized staff-only phone lookup backed by "patients: administrative read" RLS
+  // (ADMIN and RECEPTIONIST only; never exposed to patient accounts).
+  const phoneByPatientId = new Map<string, string | null>()
+
+  if (uniquePatientIds.length > 0) {
+    const { data: patientRows, error: phoneError } = await supabase
+      .from('patients')
+      .select('id, phone')
+      .in('id', uniquePatientIds)
+
+    if (phoneError) {
+      console.error('Patient phone lookup for appointment requests failed:', {
+        code: phoneError.code,
+      })
+    } else {
+      for (const pt of patientRows ?? []) {
+        phoneByPatientId.set(pt.id, pt.phone?.trim() || null)
+      }
+    }
+  }
+
+  const requests: ReceptionistAppointmentRequestSummary[] = rawRequests.map(
+    (req) => ({
+      ...req,
+      duration_minutes: Number(req.duration_minutes ?? APPOINTMENT_SLOT_MINUTES),
+      patient_phone: phoneByPatientId.get(req.patient_id) ?? null,
+    })
+  )
+
+  return {
+    requests,
+    pendingCount: Number(
+      countRes.data ?? requests.filter((r) => r.status === 'PENDING').length
+    ),
+    statusFilter: safeStatus,
+  }
+}
+
+// ─── Exact Uncapped Pending Appointment Requests Count ────────────────────────
+
+export async function getPendingAppointmentRequestsCount(): Promise<{
+  count: number
+  error: boolean
+}> {
+  const user = await getCurrentUser()
+  if (
+    !user ||
+    !['ADMIN', 'RECEPTIONIST', 'PATIENT'].includes(user.profile.role)
+  ) {
+    return { count: 0, error: false }
+  }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc(
+    'get_pending_appointment_requests_count'
+  )
+
+  if (error) {
+    console.error('Pending appointment requests count failed:', {
+      code: error.code,
+    })
+    return { count: 0, error: true }
+  }
+
+  return { count: Number(data ?? 0), error: false }
 }

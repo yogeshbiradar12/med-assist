@@ -28,6 +28,8 @@ export type AppointmentStatus =
   | 'CANCELLED'
   | 'NO_SHOW'
 
+export type AppointmentRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+
 export type BedStatus = 'AVAILABLE' | 'OCCUPIED' | 'MAINTENANCE' | 'RESERVED'
 
 export type AdmissionStatus = 'ADMITTED' | 'DISCHARGED' | 'TRANSFERRED'
@@ -884,6 +886,61 @@ export type PatientPortalSummary = {
   unread_notifications_count: number
 }
 
+export type AppointmentRequest = {
+  id: string
+  patient_id: string
+  requested_by: string
+  doctor_id: string
+  department_id: string
+  requested_at: string
+  duration_minutes: number
+  reason: string | null
+  status: AppointmentRequestStatus
+  appointment_id: string | null
+  reviewed_by: string | null
+  reviewed_at: string | null
+  rejection_reason: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type AppointmentRequestSummary = {
+  request_id: string
+  patient_id: string
+  patient_name: string
+  patient_mrn: string
+  doctor_id: string
+  doctor_name: string
+  department_id: string
+  department_name: string
+  requested_at: string
+  duration_minutes: number
+  reason: string | null
+  status: AppointmentRequestStatus
+  appointment_id: string | null
+  appointment_status: AppointmentStatus | null
+  reviewed_by: string | null
+  reviewed_by_name: string | null
+  reviewed_at: string | null
+  rejection_reason: string | null
+  created_at: string
+}
+
+export type PatientBookingDoctor = {
+  doctor_id: string
+  doctor_name: string
+  department_id: string
+  department_name: string
+  specialization: string | null
+}
+
+export type DoctorBookedSlot = {
+  doctor_id: string
+  scheduled_at: string
+  duration_minutes: number
+  is_own_appointment: boolean
+}
+
 // ─── Database Schema ───────────────────────────────────────────────────────────
 
 export type Database = {
@@ -941,6 +998,15 @@ export type Database = {
           updated_at?: string
         }
         Update: Partial<Omit<Appointment, 'id'>>
+        Relationships: []
+      }
+      appointment_requests: {
+        Row: AppointmentRequest
+        Insert: Omit<AppointmentRequest, 'created_at' | 'updated_at'> & {
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Omit<AppointmentRequest, 'id'>>
         Relationships: []
       }
       wards: {
@@ -1573,11 +1639,53 @@ update_patient: {
         Args: Record<string, never>
         Returns: PatientPortalSummary[]
       }
+      get_patient_booking_doctors: {
+        Args: Record<string, never>
+        Returns: PatientBookingDoctor[]
+      }
+      get_doctor_booked_slots: {
+        Args: {
+          p_from_date?: string | null
+        }
+        Returns: DoctorBookedSlot[]
+      }
+      submit_appointment_request: {
+        Args: {
+          p_doctor_id: string
+          p_scheduled_at: string
+          p_reason: string
+        }
+        Returns: string
+      }
+      approve_appointment_request: {
+        Args: {
+          p_request_id: string
+        }
+        Returns: string
+      }
+      reject_appointment_request: {
+        Args: {
+          p_request_id: string
+          p_rejection_reason: string
+        }
+        Returns: string
+      }
+      get_appointment_requests: {
+        Args: {
+          p_status?: AppointmentRequestStatus | null
+        }
+        Returns: AppointmentRequestSummary[]
+      }
+      get_pending_appointment_requests_count: {
+        Args: Record<string, never>
+        Returns: number
+      }
     }
     Enums: {
       user_role: UserRole
       gender: Gender
       appointment_status: AppointmentStatus
+      appointment_request_status: AppointmentRequestStatus
       bed_status: BedStatus
       admission_status: AdmissionStatus
       encounter_type: EncounterType

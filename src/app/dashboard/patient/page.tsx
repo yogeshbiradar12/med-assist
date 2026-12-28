@@ -5,18 +5,24 @@ import {
   AlertCircle,
   ArrowRight,
   Bed,
+  Bell,
   Building2,
   CalendarDays,
+  CalendarPlus,
   Clock,
   FlaskConical,
+  Hourglass,
   Pill,
   ShieldCheck,
   Stethoscope,
   UserRound,
+  XCircle,
 } from 'lucide-react'
 
 import { requirePageAuth } from '@/lib/auth/authorization'
+import { createClient } from '@/lib/supabase/server'
 import { getPatientPortalOverview } from '@/lib/patient-portal/queries'
+import { getPatientPortalAppointmentRequests } from '@/lib/appointments/queries'
 import {
   formatPortalISTDate,
   formatPortalISTDateTime,
@@ -30,6 +36,7 @@ import { formatLabOrderCode } from '@/lib/laboratory/utils'
 import { StatCard, ComingSoonCard } from '@/components/dashboard/shell'
 import { UnlinkedPatientNotice } from '@/components/patient-portal/unlinked-patient-notice'
 import { AppointmentStatusBadge } from '@/components/appointments/status-badge'
+import { AppointmentRequestStatusBadge } from '@/components/appointments/request-status-badge'
 import { AdmissionStatusBadge } from '@/components/admissions/admission-status-badge'
 import { EncounterTypeBadge } from '@/components/encounters/encounter-badges'
 import { PrescriptionStatusBadge } from '@/components/prescriptions/prescription-status-badge'
@@ -71,16 +78,43 @@ async function PatientDashboardContent() {
 
   let overview: Awaited<ReturnType<typeof getPatientPortalOverview>> | null =
     null
+  let appointmentRequests: Awaited<
+    ReturnType<typeof getPatientPortalAppointmentRequests>
+  > | null = null
+  let appointmentNotifications: {
+    id: string
+    title: string
+    body: string
+    type: string
+    created_at: string
+  }[] = []
   let errorMessage = ''
 
   try {
-    overview = await getPatientPortalOverview()
+    const supabase = await createClient()
+    const [portalOverview, reqs, notifRes] = await Promise.all([
+      getPatientPortalOverview(),
+      getPatientPortalAppointmentRequests().catch(() => null),
+      supabase
+        .from('notifications')
+        .select('id, title, body, type, created_at')
+        .eq('user_id', user.id)
+        .eq('is_read', false)
+        .in('reference_type', ['appointment', 'appointment_request'])
+        .order('created_at', { ascending: false })
+        .limit(3),
+    ])
+    overview = portalOverview
+    appointmentRequests = reqs
+    appointmentNotifications = notifRes.data ?? []
   } catch {
     errorMessage =
       'We could not retrieve all of your health portal information right now. Please ensure migration 028 is applied or contact hospital support.'
   }
 
   const summary = overview?.summary ?? null
+  const pendingRequests = appointmentRequests?.pending ?? []
+  const rejectedRequests = appointmentRequests?.rejected ?? []
 
   return (
     <div className="space-y-6 animate-enter">
@@ -113,6 +147,15 @@ async function PatientDashboardContent() {
                 <UserRound className="h-3.5 w-3.5" />
                 View Profile
               </Link>
+              {user.profile.role === 'PATIENT' && (
+                <Link
+                  href="/dashboard/patient/appointments/new"
+                  className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+                >
+                  <CalendarPlus className="h-3.5 w-3.5" />
+                  Book Appointment
+                </Link>
+              )}
             </div>
           )}
         </div>
@@ -231,6 +274,117 @@ async function PatientDashboardContent() {
           note={summary ? 'Released & printable' : 'Link record to view'}
         />
       </div>
+
+      {/* Unread Appointment Notifications (from existing notifications table) */}
+      {summary && appointmentNotifications.length > 0 && (
+        <section className="rounded-xl border border-teal-200 bg-teal-50/70 p-4">
+          <div className="mb-2.5 flex items-center gap-2">
+            <Bell className="h-4 w-4 text-teal-700" />
+            <h2 className="text-sm font-semibold text-teal-950">
+              Recent Appointment Updates
+            </h2>
+          </div>
+          <div className="space-y-2">
+            {appointmentNotifications.map((notif) => (
+              <div
+                key={notif.id}
+                className="rounded-lg border border-teal-200/80 bg-white px-3.5 py-2.5 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold text-[#0F172A]">{notif.title}</p>
+                  <span className="text-[11px] text-muted-foreground">
+                    {formatPortalISTDateTime(notif.created_at)} IST
+                  </span>
+                </div>
+                <p className="mt-1 text-slate-700">{notif.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Pending & Declined Appointment Request Alerts */}
+      {summary && (pendingRequests.length > 0 || rejectedRequests.length > 0) && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {pendingRequests.length > 0 && (
+            <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Hourglass className="h-4 w-4 text-amber-700" />
+                  <h2 className="text-sm font-semibold text-amber-950">
+                    Pending Appointment Requests ({pendingRequests.length})
+                  </h2>
+                </div>
+                <Link
+                  href="/dashboard/patient/appointments"
+                  className="text-xs font-medium text-amber-900 underline"
+                >
+                  View all
+                </Link>
+              </div>
+              <div className="space-y-2">
+                {pendingRequests.slice(0, 2).map((req) => (
+                  <div
+                    key={req.request_id}
+                    className="rounded-lg border border-amber-200 bg-white p-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[#0F172A]">
+                        Dr. {req.doctor_name} ({req.department_name})
+                      </span>
+                      <AppointmentRequestStatusBadge status={req.status} />
+                    </div>
+                    <p className="mt-1 text-muted-foreground">
+                      {formatISTWeekdayDate(req.requested_at)} ·{' '}
+                      {formatISTTime(req.requested_at)} IST
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {rejectedRequests.length > 0 && (
+            <section className="rounded-xl border border-rose-200 bg-rose-50/70 p-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <XCircle className="h-4 w-4 text-rose-700" />
+                  <h2 className="text-sm font-semibold text-rose-950">
+                    Declined Requests ({rejectedRequests.length})
+                  </h2>
+                </div>
+                <Link
+                  href="/dashboard/patient/appointments/new"
+                  className="text-xs font-semibold text-rose-900 underline"
+                >
+                  Request another slot
+                </Link>
+              </div>
+              <div className="space-y-2">
+                {rejectedRequests.slice(0, 2).map((req) => (
+                  <div
+                    key={req.request_id}
+                    className="rounded-lg border border-rose-200 bg-white p-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[#0F172A]">
+                        Dr. {req.doctor_name} ·{' '}
+                        {formatISTWeekdayDate(req.requested_at)}
+                      </span>
+                      <AppointmentRequestStatusBadge status={req.status} />
+                    </div>
+                    {req.rejection_reason && (
+                      <p className="mt-1 text-rose-900">
+                        <strong>Reason:</strong> {req.rejection_reason}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
 
       {/* Live Overview Panels (only shown for linked patient records) */}
       {summary && overview && (
@@ -558,7 +712,7 @@ async function PatientDashboardContent() {
                 View upcoming and previous consultations with assigned doctors.
               </p>
             </div>
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
               <Link
                 href="/dashboard/patient/appointments"
                 className="premium-button inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
@@ -566,6 +720,15 @@ async function PatientDashboardContent() {
                 View Appointments
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
+              {summary && user.profile.role === 'PATIENT' && (
+                <Link
+                  href="/dashboard/patient/appointments/new"
+                  className="premium-button-outline inline-flex items-center gap-1.5 px-3 py-2 text-xs"
+                >
+                  <CalendarPlus className="h-3.5 w-3.5" />
+                  Book
+                </Link>
+              )}
             </div>
           </div>
 

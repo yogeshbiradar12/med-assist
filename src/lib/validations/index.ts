@@ -126,8 +126,57 @@ export const updateAppointmentStatusSchema = z.object({
   status: appointmentStatusSchema,
 }).strict()
 
+const PG_UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export const appointmentRequestStatusSchema = z.enum([
+  'PENDING',
+  'APPROVED',
+  'REJECTED',
+])
+
+export const patientAppointmentRequestSchema = z.object({
+  doctor_id: z
+    .string()
+    .trim()
+    .regex(PG_UUID_REGEX, 'Please select an eligible doctor.'),
+  appointment_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Please select a valid appointment date.'),
+  slot_time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Please select a valid schedule slot.'),
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Please provide a brief reason for your consultation (at least 3 characters).')
+    .max(500, 'Consultation reason cannot exceed 500 characters.'),
+}).strict()
+
+export const approveAppointmentRequestSchema = z.object({
+  request_id: z
+    .string()
+    .trim()
+    .regex(PG_UUID_REGEX, 'Invalid appointment request reference.'),
+}).strict()
+
+export const rejectAppointmentRequestSchema = z.object({
+  request_id: z
+    .string()
+    .trim()
+    .regex(PG_UUID_REGEX, 'Invalid appointment request reference.'),
+  rejection_reason: z
+    .string()
+    .trim()
+    .min(5, 'Provide a rejection reason (at least 5 characters).')
+    .max(500, 'Rejection reason cannot exceed 500 characters.'),
+}).strict()
+
 export type AppointmentInput = z.infer<typeof appointmentSchema>
 export type UpdateAppointmentStatusInput = z.infer<typeof updateAppointmentStatusSchema>
+export type PatientAppointmentRequestInput = z.infer<typeof patientAppointmentRequestSchema>
+export type ApproveAppointmentRequestInput = z.infer<typeof approveAppointmentRequestSchema>
+export type RejectAppointmentRequestInput = z.infer<typeof rejectAppointmentRequestSchema>
 
 // ─── Emergency Request ────────────────────────────────────────────────────────
 

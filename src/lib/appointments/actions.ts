@@ -7,6 +7,9 @@ import { getCurrentUser } from '@/lib/auth/authorization'
 import { PERMISSIONS } from '@/lib/rbac/config'
 import {
   appointmentSchema,
+  approveAppointmentRequestSchema,
+  patientAppointmentRequestSchema,
+  rejectAppointmentRequestSchema,
   updateAppointmentStatusSchema,
 } from '@/lib/validations'
 import type { AppointmentStatus, UserRole } from '@/types/database'
@@ -50,6 +53,7 @@ function revalidateAppointmentViews() {
   revalidatePath('/dashboard/doctor/appointments')
   revalidatePath('/dashboard/patient')
   revalidatePath('/dashboard/patient/appointments')
+  revalidatePath('/dashboard/patient/appointments/new')
 }
 
 function mapBookingError(error: { code?: string; message?: string }): string {
@@ -302,5 +306,290 @@ export async function updateAppointmentStatusAction(input: {
     success: true,
     appointmentId: data,
     status,
+  }
+}
+
+// ─── Patient Self-Service Appointment Request Actions ─────────────────────────
+
+export type SubmitAppointmentRequestResult = {
+  success?: boolean
+  error?: string
+  requestId?: string
+}
+
+export type VerifyAppointmentRequestResult = {
+  success?: boolean
+  error?: string
+  appointmentId?: string
+  requestId?: string
+}
+
+function mapPatientRequestError(error: {
+  code?: string
+  message?: string
+}): string {
+  const message = error.message ?? ''
+
+  if (error.code === '42501') {
+    if (
+      message.includes('linked to a verified hospital patient record') ||
+      message.includes('verify your email') ||
+      message.includes('Only active patient accounts')
+    ) {
+      return message
+    }
+    return 'You do not have permission to submit an appointment request.'
+  }
+
+  if (
+    error.code === '23505' ||
+    message.includes('already have a pending appointment request')
+  ) {
+    if (message.includes('already booked')) {
+      return 'That slot is already booked. Please choose another available time.'
+    }
+    return 'You already have a pending request for this time slot.'
+  }
+
+  if (
+    message.includes('future date and time') ||
+    message.includes('outside doctor availability') ||
+    message.includes('capacity reached') ||
+    message.includes('Doctor is unavailable') ||
+    message.includes('5 pending appointment requests') ||
+    message.includes('brief reason') ||
+    message.includes('exceed 500 characters')
+  ) {
+    return message
+  }
+
+  return 'Unable to submit your appointment request right now. Please ensure migration 029 is applied and try again.'
+}
+
+function mapVerificationError(error: {
+  code?: string
+  message?: string
+}): string {
+  const message = error.message ?? ''
+
+  if (error.code === '42501') {
+    return 'Only authorized receptionists and administrators can verify appointment requests.'
+  }
+
+  if (error.code === 'P0002' || message.includes('not found')) {
+    return 'Appointment request could not be found.'
+  }
+
+  if (message.includes('already been')) {
+    return `${message}. Refresh the page to see the latest status.`
+  }
+
+  if (
+    error.code === '23505' ||
+    message.includes('already has an appointment at this time')
+  ) {
+    return 'Slot conflict: this doctor or patient already has an appointment at the requested time. Reject this request so the patient can choose another slot.'
+  }
+
+  if (message.includes('Appointment must be scheduled in the future')) {
+    return 'The requested appointment time has already passed. Reject this request so the patient can choose a future slot.'
+  }
+
+  if (message.includes('Selected time is outside doctor availability')) {
+    return 'This slot is no longer inside the doctor’s active schedule. Reject this request so the patient can choose another slot.'
+  }
+
+  if (message.includes('Doctor appointment capacity reached')) {
+    return 'The doctor has reached maximum capacity for this session. Reject this request so the patient can choose another date or time.'
+  }
+
+  if (
+    message.includes('rejection reason') ||
+    message.includes('no longer active, verified, or linked') ||
+    message.includes('no longer assigned to the requested department') ||
+    message.includes('Doctor is unavailable') ||
+    message.includes('changed during verification')
+  ) {
+    return message
+  }
+
+  return 'Unable to verify this appointment request. Please refresh and try again.'
+}
+
+export async function submitPatientAppointmentRequestAction(
+  formData: FormData
+): Promise<SubmitAppointmentRequestResult> {
+  const user = await getCurrentUser()
+
+  if (!user) {
+    return { error: 'Please sign in to request an appointment.' }
+  }
+
+  if (user.profile.role !== 'PATIENT') {
+    return {
+      error: 'Only verified patient accounts can submit self-service appointment requests.',
+    }
+  }
+
+  const parsed = patientAppointmentRequestSchema.safeParse({
+    doctor_id: formData.get('doctor_id'),
+    appointment_date: formData.get('appointment_date'),
+    slot_time: formData.get('slot_time'),
+    reason: formData.get('reason') ?? '',
+  })
+
+  if (!parsed.success) {
+    return {
+      error:
+        parsed.error.issues[0]?.message ??
+        'Please complete all required appointment request fields.',
+    }
+  }
+
+  const { doctor_id, appointment_date, slot_time, reason } = parsed.data
+  const scheduledAt = buildISTTimestamp(appointment_date, slot_time)
+
+  if (!scheduledAt) {
+    return {
+      error: 'Please select a valid appointment date and time slot.',
+    }
+  }
+
+  if (Date.parse(scheduledAt) <= Date.now()) {
+    return {
+      error: 'Appointment requests must be for a future date and time (IST).',
+    }
+  }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('submit_appointment_request', {
+    p_doctor_id: doctor_id,
+    p_scheduled_at: scheduledAt,
+    p_reason: reason,
+  })
+
+  if (error || !data) {
+    if (error) {
+      console.error('Patient appointment request submission failed:', {
+        code: error.code,
+      })
+      return { error: mapPatientRequestError(error) }
+    }
+    return {
+      error: 'Unable to confirm request submission. Please check your appointments page.',
+    }
+  }
+
+  revalidateAppointmentViews()
+
+  return {
+    success: true,
+    requestId: data,
+  }
+}
+
+export async function approveAppointmentRequestAction(
+  requestId: string
+): Promise<VerifyAppointmentRequestResult> {
+  const user = await getCurrentUser()
+
+  if (!user) {
+    return { error: 'Please sign in to approve appointment requests.' }
+  }
+
+  if (!PERMISSIONS.canManageAppointments.includes(user.profile.role)) {
+    return {
+      error: 'You do not have permission to approve appointment requests.',
+    }
+  }
+
+  const parsed = approveAppointmentRequestSchema.safeParse({
+    request_id: requestId,
+  })
+
+  if (!parsed.success) {
+    return {
+      error:
+        parsed.error.issues[0]?.message ?? 'Invalid appointment request.',
+    }
+  }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('approve_appointment_request', {
+    p_request_id: parsed.data.request_id,
+  })
+
+  if (error || !data) {
+    if (error) {
+      console.error('Appointment request approval failed:', {
+        code: error.code,
+      })
+      return { error: mapVerificationError(error) }
+    }
+    return {
+      error: 'Unable to confirm approval. Please refresh the queue.',
+    }
+  }
+
+  revalidateAppointmentViews()
+
+  return {
+    success: true,
+    requestId: parsed.data.request_id,
+    appointmentId: data,
+  }
+}
+
+export async function rejectAppointmentRequestAction(input: {
+  requestId: string
+  rejectionReason: string
+}): Promise<VerifyAppointmentRequestResult> {
+  const user = await getCurrentUser()
+
+  if (!user) {
+    return { error: 'Please sign in to reject appointment requests.' }
+  }
+
+  if (!PERMISSIONS.canManageAppointments.includes(user.profile.role)) {
+    return {
+      error: 'You do not have permission to reject appointment requests.',
+    }
+  }
+
+  const parsed = rejectAppointmentRequestSchema.safeParse({
+    request_id: input.requestId,
+    rejection_reason: input.rejectionReason,
+  })
+
+  if (!parsed.success) {
+    return {
+      error:
+        parsed.error.issues[0]?.message ?? 'Please enter a valid rejection reason.',
+    }
+  }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('reject_appointment_request', {
+    p_request_id: parsed.data.request_id,
+    p_rejection_reason: parsed.data.rejection_reason,
+  })
+
+  if (error || !data) {
+    if (error) {
+      console.error('Appointment request rejection failed:', {
+        code: error.code,
+      })
+      return { error: mapVerificationError(error) }
+    }
+    return {
+      error: 'Unable to confirm rejection. Please refresh the queue.',
+    }
+  }
+
+  revalidateAppointmentViews()
+
+  return {
+    success: true,
+    requestId: data,
   }
 }

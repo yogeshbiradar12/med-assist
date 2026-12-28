@@ -5,7 +5,12 @@ import { AlertCircle, ArrowLeft, ShieldAlert } from 'lucide-react'
 
 import { requirePageAuth } from '@/lib/auth/authorization'
 import { getDispensingDetailPageData } from '@/lib/pharmacy/queries'
+import { createClient } from '@/lib/supabase/server'
 import { DispensingDetailClient } from '@/components/pharmacy/dispensing-detail-client'
+import {
+  PharmacistCollectionInvoiceCard,
+  type PharmacistPrescriptionInvoiceSnapshot,
+} from '@/components/pharmacy/pharmacist-collection-invoice-card'
 import { PreviewModeBanner } from '@/components/pharmacy/pharmacy-badges'
 
 export const dynamic = 'force-dynamic'
@@ -44,6 +49,31 @@ async function DispensingDetailContent({ params }: PageProps) {
 
   if (result.status === 'not_found') {
     notFound()
+  }
+
+  let invoiceSnapshot: PharmacistPrescriptionInvoiceSnapshot | null = null
+  if (result.status === 'ready' && result.mode === 'supabase') {
+    try {
+      const supabase = await createClient()
+      const rpcClient = supabase as unknown as {
+        rpc: (
+          fn: string,
+          args: Record<string, unknown>
+        ) => Promise<{
+          data: PharmacistPrescriptionInvoiceSnapshot | null
+          error: { message: string } | null
+        }>
+      }
+      const { data, error } = await rpcClient.rpc(
+        'get_pharmacist_prescription_invoice',
+        { p_prescription_id: id }
+      )
+      if (!error && data) {
+        invoiceSnapshot = data
+      }
+    } catch {
+      // Gracefully omit if Migration 035 is not yet applied on shared Supabase
+    }
   }
 
   return (
@@ -102,6 +132,16 @@ async function DispensingDetailContent({ params }: PageProps) {
         <>
           {result.mode === 'mock' && <PreviewModeBanner />}
           <DispensingDetailClient detail={result.detail} />
+          <PharmacistCollectionInvoiceCard
+            prescriptionId={result.detail.prescription.prescription_id}
+            patientName={result.detail.prescription.patient_name}
+            attendantName={result.detail.attendant_name}
+            canCollect={
+              result.detail.prescription.status === 'DISPENSED' ||
+              result.detail.packing_status === 'READY_FOR_COLLECTION'
+            }
+            snapshot={invoiceSnapshot}
+          />
         </>
       )}
     </div>

@@ -2137,6 +2137,8 @@ export function createSupabasePharmacyRepository(
               remaining_response_seconds: remainingSec,
               store_available_quantity:
                 invItem?.available_quantity ?? row.quantity_needed,
+              patient_name: row.patient_name ?? null,
+              attendant_name: row.attendant_name ?? null,
             })
           }
         } else if (

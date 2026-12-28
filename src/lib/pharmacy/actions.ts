@@ -885,3 +885,127 @@ export async function getPatientPickupOtpPreviewAction(
     return { error: mapRepositoryError(err) }
   }
 }
+
+export async function verifyPrescriptionCollectionOtpAction(input: {
+  prescription_id: string
+  otp_code: string
+  collector_type: 'PATIENT' | 'AUTHORIZED_ATTENDANT'
+  collector_name?: string | null
+}): Promise<PharmacyMutationResult<{ verified: boolean; reason: string }>> {
+  const auth = await requireAuthorizedPharmacyActor()
+  if (auth.error || !auth.actor) {
+    return { error: auth.error ?? 'Unauthorized' }
+  }
+
+  const rxId = input.prescription_id?.trim()
+  const otp = input.otp_code?.trim()
+  if (!rxId || !/^[0-9]{6}$/.test(otp)) {
+    return { error: 'Enter a valid 6-digit collection OTP.' }
+  }
+
+  const { createClient } = await import('@/lib/supabase/server')
+  const supabase = await createClient()
+  const rpcClient = supabase as unknown as {
+    rpc: (
+      fn: string,
+      args: Record<string, unknown>
+    ) => Promise<{
+      data: {
+        verified?: boolean
+        reason?: string
+        attempts_remaining?: number
+      } | null
+      error: { message: string } | null
+    }>
+  }
+
+  const { data, error } = await rpcClient.rpc(
+    'verify_prescription_collection_otp',
+    {
+      p_prescription_id: rxId,
+      p_submitted_otp_code: otp,
+      p_collector_type: input.collector_type,
+      p_collector_name: input.collector_name?.trim() || null,
+    }
+  )
+
+  if (error) {
+    return { error: error.message }
+  }
+
+  if (!data?.verified) {
+    return {
+      error: `OTP verification failed (${data?.reason ?? 'INVALID_OTP'}). Remaining attempts: ${data?.attempts_remaining ?? 0}.`,
+    }
+  }
+
+  revalidatePath('/dashboard/pharmacist')
+  revalidatePath('/dashboard/pharmacist/dispensing')
+  revalidatePath(`/dashboard/pharmacist/dispensing/${rxId}`)
+  revalidatePath('/dashboard/patient/prescriptions')
+  return {
+    success: true,
+    data: { verified: true, reason: data.reason ?? 'OTP_VERIFIED' },
+  }
+}
+
+export async function completePrescriptionHandoverAction(
+  prescriptionId: string
+): Promise<PharmacyMutationResult<{ completed: boolean; reason: string }>> {
+  const auth = await requireAuthorizedPharmacyActor()
+  if (auth.error || !auth.actor) {
+    return { error: auth.error ?? 'Unauthorized' }
+  }
+
+  const rxId = prescriptionId?.trim()
+  if (!rxId) {
+    return { error: 'Valid prescription ID is required.' }
+  }
+
+  const { createClient } = await import('@/lib/supabase/server')
+  const supabase = await createClient()
+  const rpcClient = supabase as unknown as {
+    rpc: (
+      fn: string,
+      args: Record<string, unknown>
+    ) => Promise<{
+      data: {
+        completed?: boolean
+        reason?: string
+        outstanding_balance?: number
+      } | null
+      error: { message: string } | null
+    }>
+  }
+
+  const { data, error } = await rpcClient.rpc(
+    'complete_prescription_handover',
+    { p_prescription_id: rxId }
+  )
+
+  if (error) {
+    return { error: error.message }
+  }
+
+  if (!data?.completed) {
+    const detail =
+      data?.reason === 'UNPAID_INVOICE' &&
+      typeof data.outstanding_balance === 'number'
+        ? `Full payment is required before physical handover (outstanding balance: ₹${data.outstanding_balance.toFixed(2)}).`
+        : data?.reason === 'INVOICE_REQUIRED'
+          ? 'An issued and fully paid hospital invoice is required before physical handover.'
+          : data?.reason === 'OTP_VERIFICATION_REQUIRED'
+            ? 'Verify the patient collection OTP before physical handover.'
+            : `Physical handover could not be completed (${data?.reason ?? 'BLOCKED'}).`
+    return { error: detail }
+  }
+
+  revalidatePath('/dashboard/pharmacist')
+  revalidatePath('/dashboard/pharmacist/dispensing')
+  revalidatePath(`/dashboard/pharmacist/dispensing/${rxId}`)
+  revalidatePath('/dashboard/patient/prescriptions')
+  return {
+    success: true,
+    data: { completed: true, reason: data.reason ?? 'HANDED_OVER' },
+  }
+}

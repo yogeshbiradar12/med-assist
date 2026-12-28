@@ -316,10 +316,10 @@ async function DispensingQueueContent({ searchParams }: PageProps) {
                   <thead className="border-b border-border bg-slate-50/90 text-xs text-muted-foreground">
                     <tr>
                       <th scope="col" className="px-5 py-3.5 font-semibold">
-                        Prescription &amp; Date (IST)
+                        Patient
                       </th>
                       <th scope="col" className="px-4 py-3.5 font-semibold">
-                        Patient
+                        Prescription &amp; Date (IST)
                       </th>
                       <th scope="col" className="px-4 py-3.5 font-semibold">
                         Prescribing Doctor
@@ -347,30 +347,36 @@ async function DispensingQueueContent({ searchParams }: PageProps) {
                         key={rx.prescription_id}
                         className="align-top transition-colors hover:bg-slate-50/70"
                       >
-                        <td className="whitespace-nowrap px-5 py-4 text-xs">
-                          <p className="font-mono font-semibold text-[#0F172A]">
+                        <td className="px-5 py-4">
+                          <div className="flex items-start gap-2.5">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-[#0F766E]">
+                              <UserRound className="h-4 w-4" />
+                            </div>
+                            <div>
+                              <p className="text-sm font-semibold text-[#0F172A]">
+                                {rx.patient_name}
+                              </p>
+                              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                                {rx.patient_mrn} · ID:{' '}
+                                {rx.patient_id.slice(0, 8).toUpperCase()}
+                              </p>
+                              {rx.attendant_name && (
+                                <p className="mt-0.5 text-[11px] text-slate-600">
+                                  Authorized Attendant: {rx.attendant_name}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+
+                        <td className="whitespace-nowrap px-4 py-4 text-xs">
+                          <p className="font-mono font-medium text-slate-700">
                             {formatPrescriptionCode(rx.prescription_id)}
                           </p>
                           <p className="mt-1 inline-flex items-center gap-1 text-muted-foreground">
                             <Clock className="h-3 w-3" />
                             {formatPrescriptionISTDateTime(rx.created_at)} IST
                           </p>
-                        </td>
-
-                        <td className="px-4 py-4">
-                          <div className="flex items-start gap-2.5">
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-[#0F766E]">
-                              <UserRound className="h-4 w-4" />
-                            </div>
-                            <div>
-                              <p className="text-xs font-semibold text-[#0F172A]">
-                                {rx.patient_name}
-                              </p>
-                              <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                                {rx.patient_mrn}
-                              </p>
-                            </div>
-                          </div>
                         </td>
 
                         <td className="px-4 py-4 text-xs">

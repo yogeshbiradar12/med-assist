@@ -6,6 +6,7 @@ import { ArrowLeft, Stethoscope } from 'lucide-react'
 import { requirePageAuth } from '@/lib/auth/authorization'
 import { getPatientPrescriptionDetail } from '@/lib/patient-portal/queries'
 import { UnlinkedPatientNotice } from '@/components/patient-portal/unlinked-patient-notice'
+import { PatientRxCollectionOtpCard } from '@/components/patient-portal/patient-rx-collection-otp-card'
 import { PrescriptionDocument } from '@/components/prescriptions/prescription-document'
 import { PrintPrescriptionButton } from '@/components/prescriptions/print-prescription-button'
 
@@ -93,6 +94,12 @@ async function PatientPrescriptionDetailContent({ params }: PageProps) {
           <PrintPrescriptionButton />
         </div>
       </div>
+
+      {/* Hospital Pharmacy Collection OTP (Hidden in Print) */}
+      <PatientRxCollectionOtpCard
+        prescriptionId={prescription.prescription_id}
+        prescriptionStatus={prescription.status}
+      />
 
       {/* Reusable Printable Prescription Document (Read-Only) */}
       <PrescriptionDocument prescription={prescription} items={items} />

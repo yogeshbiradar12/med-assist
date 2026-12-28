@@ -215,10 +215,10 @@ export function PharmacistInboxPanel({
             <thead className="border-b border-border bg-slate-50/90 text-muted-foreground">
               <tr>
                 <th className="px-5 py-3 font-semibold">
-                  Prescription &amp; Date (IST)
+                  Patient &amp; Attendant
                 </th>
                 <th className="px-4 py-3 font-semibold">
-                  Patient / ID / Attendant
+                  Prescription &amp; Date (IST)
                 </th>
                 <th className="px-4 py-3 font-semibold">Doctor &amp; Dept</th>
                 <th className="px-3 py-3 font-semibold">Items</th>
@@ -235,21 +235,11 @@ export function PharmacistInboxPanel({
                     key={rx.prescription_id}
                     className="align-top transition-colors hover:bg-slate-50/60"
                   >
-                    <td className="whitespace-nowrap px-5 py-3.5">
-                      <p className="font-mono font-semibold text-[#0F172A]">
-                        {formatPrescriptionCode(rx.prescription_id)}
-                      </p>
-                      <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                        <Clock className="h-3 w-3" />
-                        {formatPrescriptionISTDateTime(rx.created_at)} IST
-                      </p>
-                    </td>
-
-                    <td className="px-4 py-3.5">
+                    <td className="px-5 py-3.5">
                       <div className="flex items-start gap-2">
                         <UserRound className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0F766E]" />
                         <div>
-                          <p className="font-semibold text-[#0F172A]">
+                          <p className="text-sm font-semibold text-[#0F172A]">
                             {rx.patient_name}
                           </p>
                           <p className="font-mono text-[11px] text-muted-foreground">
@@ -258,11 +248,21 @@ export function PharmacistInboxPanel({
                           </p>
                           {rx.attendant_name && (
                             <p className="mt-0.5 text-[11px] text-slate-600">
-                              Attendant: {rx.attendant_name}
+                              Authorized Attendant: {rx.attendant_name}
                             </p>
                           )}
                         </div>
                       </div>
+                    </td>
+
+                    <td className="whitespace-nowrap px-4 py-3.5">
+                      <p className="font-mono text-xs font-medium text-slate-700">
+                        {formatPrescriptionCode(rx.prescription_id)}
+                      </p>
+                      <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                        <Clock className="h-3 w-3" />
+                        {formatPrescriptionISTDateTime(rx.created_at)} IST
+                      </p>
                     </td>
 
                     <td className="px-4 py-3.5">

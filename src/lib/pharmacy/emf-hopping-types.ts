@@ -277,6 +277,8 @@ export type PartnerStoreSimulatorOverview = {
     expires_at: string
     remaining_response_seconds: number
     store_available_quantity: number
+    patient_name?: string | null
+    attendant_name?: string | null
   }[]
   active_accepted: {
     request_id: string

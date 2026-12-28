@@ -391,6 +391,27 @@ export function PartnerStoreSimulatorClient({
                     <p className="text-sm font-bold text-[#0F172A]">
                       {offer.item_name} — {offer.quantity_needed} {offer.unit}
                     </p>
+                    {(offer.patient_name || offer.attendant_name) && (
+                      <p className="text-xs text-slate-700">
+                        {offer.patient_name && (
+                          <span>
+                            Patient:{' '}
+                            <strong className="text-[#0F172A]">
+                              {offer.patient_name}
+                            </strong>
+                          </span>
+                        )}
+                        {offer.patient_name && offer.attendant_name && ' · '}
+                        {offer.attendant_name && (
+                          <span>
+                            Authorized Attendant:{' '}
+                            <strong className="text-[#0F172A]">
+                              {offer.attendant_name}
+                            </strong>
+                          </span>
+                        )}
+                      </p>
+                    )}
                     <p className="text-muted-foreground">
                       Store unreserved stock:{' '}
                       <strong

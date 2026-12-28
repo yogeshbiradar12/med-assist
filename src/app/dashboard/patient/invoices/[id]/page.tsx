@@ -4,9 +4,11 @@ import { ArrowLeft } from 'lucide-react'
 
 import { requirePageAuth } from '@/lib/auth/authorization'
 import { isBillingMockModeEnabled } from '@/lib/billing/repository'
+import { getPatientPortalSummary } from '@/lib/patient-portal/queries'
 import { getLivePatientPortalGate } from '@/lib/patient-portal/preview-queries'
 import { getLivePatientPharmacyAndBillingData } from '@/lib/patient-portal/live-pharmacy-billing'
 import { PatientUnavailableCard } from '@/components/patient-portal/patient-unavailable-card'
+import { PrintReceiptButton } from '@/components/patient-portal/print-receipt-button'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Invoice Details' }
@@ -29,27 +31,45 @@ export default async function PatientInvoiceDetailPage(props: {
     )
   }
 
-  const { invoices } = await getLivePatientPharmacyAndBillingData()
+  const [{ invoices }, patientSummary] = await Promise.all([
+    getLivePatientPharmacyAndBillingData(),
+    getPatientPortalSummary().catch(() => null),
+  ])
   const invoice = invoices.find((i) => i.invoice_id === id)
   if (!invoice) {
     notFound()
   }
+  const patientFullName = patientSummary?.full_name ?? null
+  const patientMrn = patientSummary?.mrn ?? null
 
   return (
-    <div className="space-y-6 animate-enter">
-      <Link
-        href="/dashboard/patient/invoices"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F766E] hover:underline"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        Back to My Invoices
-      </Link>
+    <div className="space-y-6 animate-enter print:space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+        <Link
+          href="/dashboard/patient/invoices"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F766E] hover:underline"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          Back to My Invoices
+        </Link>
+        <PrintReceiptButton />
+      </div>
 
       <div className="premium-card p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-4">
           <div>
-            <h1 className="font-mono text-lg font-bold text-[#0F172A]">
-              {invoice.invoice_number}
+            {patientFullName && (
+              <p className="text-base font-bold text-[#0F172A]">
+                {patientFullName}
+                {patientMrn && (
+                  <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">
+                    ({patientMrn})
+                  </span>
+                )}
+              </p>
+            )}
+            <h1 className="font-mono text-sm font-semibold text-slate-700">
+              Invoice {invoice.invoice_number}
             </h1>
             <p className="text-xs text-muted-foreground">
               Issued {new Date(invoice.issued_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
@@ -90,6 +110,47 @@ export default async function PatientInvoiceDetailPage(props: {
           <p className="text-sm font-bold text-[#0F172A]">Total: ₹{Number(invoice.total).toFixed(2)}</p>
           <p className="text-emerald-700">Paid: ₹{Number(invoice.amount_paid).toFixed(2)}</p>
           <p className="text-[#DC2626] font-semibold">Balance Due: ₹{Number(invoice.outstanding_balance).toFixed(2)}</p>
+        </div>
+
+        {/* Recorded Payment Receipts */}
+        <div className="border-t border-border pt-4 space-y-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Recorded Payments ({invoice.payments.length})
+          </h2>
+          {invoice.payments.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              No payments recorded against this invoice yet.
+            </p>
+          ) : (
+            <div className="divide-y divide-border rounded-lg border border-border">
+              {invoice.payments.map((p) => (
+                <div
+                  key={p.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                >
+                  <div>
+                    <span className="font-semibold text-[#0F172A]">
+                      {p.payment_method}
+                    </span>
+                    {p.reference_number && (
+                      <span className="ml-2 font-mono text-[11px] text-muted-foreground">
+                        Ref: {p.reference_number}
+                      </span>
+                    )}
+                    <p className="text-[11px] text-muted-foreground">
+                      {new Date(p.paid_at).toLocaleString('en-IN', {
+                        timeZone: 'Asia/Kolkata',
+                      })}{' '}
+                      IST
+                    </p>
+                  </div>
+                  <span className="font-bold tabular-nums text-emerald-700">
+                    ₹{Number(p.amount).toFixed(2)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -156,3 +156,39 @@ export async function recordPaymentAction(
     return { error: mapBillingError(err) }
   }
 }
+
+export async function generateConsultationInvoiceAction(
+  encounterId: string
+): Promise<BillingMutationResult<{ invoice_id: string }>> {
+  const auth = await requireAuthorizedBillingActor()
+  if (auth.error || !auth.actor) return { error: auth.error ?? 'Unauthorized' }
+
+  const cleanId = encounterId?.trim()
+  if (!cleanId) return { error: 'Valid completed encounter ID is required.' }
+
+  const { createClient } = await import('@/lib/supabase/server')
+  const supabase = await createClient()
+  const rpcClient = supabase as unknown as {
+    rpc: (
+      fn: string,
+      args: Record<string, unknown>
+    ) => Promise<{ data: string | null; error: { message: string } | null }>
+  }
+
+  const { data, error } = await rpcClient.rpc('generate_consultation_invoice', {
+    p_encounter_id: cleanId,
+    p_fee: 300.0,
+  })
+
+  if (error || !data) {
+    return {
+      error:
+        error?.message ?? 'Unable to generate ₹300 consultation invoice.',
+    }
+  }
+
+  revalidateBillingViews(data)
+  revalidatePath('/dashboard/patient/invoices')
+  revalidatePath(`/dashboard/patient/invoices/${data}`)
+  return { success: true, data: { invoice_id: data } }
+}

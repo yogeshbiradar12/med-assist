@@ -4,10 +4,15 @@ import { AlertCircle, ArrowLeft } from 'lucide-react'
 
 import { requirePageAuth } from '@/lib/auth/authorization'
 import { getCreateInvoicePageData } from '@/lib/billing/queries'
+import { createClient } from '@/lib/supabase/server'
 import {
   BillingPreviewBanner,
   BillingUnavailableCard,
 } from '@/components/billing/billing-badges'
+import {
+  ConsultationBillingPanel,
+  type CompletedConsultationBillingItem,
+} from '@/components/billing/consultation-billing-panel'
 import { CreateInvoiceForm } from '@/components/billing/create-invoice-form'
 
 export const dynamic = 'force-dynamic'
@@ -30,6 +35,29 @@ export default function CreateInvoicePage() {
 async function CreateInvoiceContent() {
   await requirePageAuth('/dashboard/billing/invoices/new')
   const result = await getCreateInvoicePageData()
+
+  let completedEncounters: CompletedConsultationBillingItem[] = []
+  if (result.status === 'ready' && result.mode === 'supabase') {
+    try {
+      const supabase = await createClient()
+      const rpcClient = supabase as unknown as {
+        rpc: (
+          fn: string
+        ) => Promise<{
+          data: CompletedConsultationBillingItem[] | null
+          error: { message: string } | null
+        }>
+      }
+      const { data, error } = await rpcClient.rpc(
+        'get_billing_completed_encounters'
+      )
+      if (!error && Array.isArray(data)) {
+        completedEncounters = data
+      }
+    } catch {
+      // Gracefully omit if Migration 038 is not yet applied
+    }
+  }
 
   return (
     <div className="space-y-6 animate-enter">
@@ -62,6 +90,7 @@ async function CreateInvoiceContent() {
       {result.status === 'ready' && (
         <>
           {result.mode === 'mock' && <BillingPreviewBanner />}
+          <ConsultationBillingPanel encounters={completedEncounters} />
           <CreateInvoiceForm patients={result.patients} />
         </>
       )}

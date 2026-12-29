@@ -27,10 +27,10 @@ type LineDraft = {
 function makeEmptyLine(index: number): LineDraft {
   return {
     key: `line-${index}-${Date.now()}`,
-    description: '',
+    description: index === 0 ? 'Doctor Consultation Fee' : '',
     category: 'CONSULTATION',
     quantity: '1',
-    unit_price: '',
+    unit_price: index === 0 ? '300' : '',
     discount: '0',
   }
 }

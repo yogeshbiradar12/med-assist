@@ -1092,3 +1092,62 @@ export async function recordPharmacyCounterPaymentAction(input: {
     },
   }
 }
+
+export async function generatePharmacyDispensingInvoiceAction(
+  prescriptionId: string
+): Promise<PharmacyMutationResult<{ invoice_id: string }>> {
+  const auth = await requireAuthorizedPharmacyActor()
+  if (auth.error || !auth.actor) {
+    return { error: auth.error ?? 'Unauthorized' }
+  }
+
+  const rxId = prescriptionId?.trim()
+  if (!rxId) {
+    return { error: 'Valid prescription ID is required.' }
+  }
+
+  const { createClient } = await import('@/lib/supabase/server')
+  const supabase = await createClient()
+  const rpcClient = supabase as unknown as {
+    rpc: (
+      fn: string,
+      args: Record<string, unknown>
+    ) => Promise<{
+      data: string | null
+      error: { message: string } | null
+    }>
+  }
+
+  const { data, error } = await rpcClient.rpc(
+    'generate_invoice_from_dispensing',
+    {
+      p_prescription_id: rxId,
+      p_discount: 0,
+      p_tax: 0,
+      p_due_date: null,
+      p_notes: 'Pharmacy counter dispensing invoice',
+    }
+  )
+
+  if (error || !data) {
+    return {
+      error:
+        error?.message ??
+        'Unable to generate pharmacy invoice. Ensure dispensing is complete.',
+    }
+  }
+
+  revalidatePath('/dashboard/pharmacist')
+  revalidatePath('/dashboard/pharmacist/dispensing')
+  revalidatePath(`/dashboard/pharmacist/dispensing/${rxId}`)
+  revalidatePath('/dashboard/billing')
+  revalidatePath('/dashboard/billing/dispensing')
+  revalidatePath('/dashboard/billing/invoices')
+  revalidatePath(`/dashboard/billing/invoices/${data}`)
+  revalidatePath('/dashboard/patient/prescriptions')
+  revalidatePath(`/dashboard/patient/prescriptions/${rxId}`)
+  revalidatePath('/dashboard/patient/invoices')
+  revalidatePath(`/dashboard/patient/invoices/${data}`)
+
+  return { success: true, data: { invoice_id: data } }
+}

@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import {
   completePrescriptionHandoverAction,
+  generatePharmacyDispensingInvoiceAction,
   recordPharmacyCounterPaymentAction,
   verifyPrescriptionCollectionOtpAction,
 } from '@/lib/pharmacy/actions'
@@ -91,6 +92,26 @@ export function PharmacistCollectionInvoiceCard({
   )
   const authorizedAttendant =
     collection.authorized_attendant_name ?? attendantName ?? null
+
+  function handleGenerateInvoice() {
+    setFeedback(null)
+    startTransition(async () => {
+      const res = await generatePharmacyDispensingInvoiceAction(prescriptionId)
+      if (!res.success) {
+        setFeedback({
+          type: 'error',
+          message: res.error ?? 'Unable to generate medicine invoice.',
+        })
+        return
+      }
+      setFeedback({
+        type: 'success',
+        message:
+          'Medicine invoice generated. You can now verify the patient collection OTP.',
+      })
+      router.refresh()
+    })
+  }
 
   function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault()
@@ -230,11 +251,31 @@ export function PharmacistCollectionInvoiceCard({
             </div>
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">
-            No billing invoice has been generated for this prescription yet.
-            Billing Staff can generate and record payment from the Dispensing
-            Billing Queue.
-          </p>
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              {canCollect
+                ? 'Dispensing is complete. Generate the authoritative medicine invoice directly here to unlock OTP verification and counter payment.'
+                : 'Complete dispensing above first to generate the hospital medicine invoice.'}
+            </p>
+            {canCollect && (
+              <Button
+                type="button"
+                size="sm"
+                className="w-full"
+                disabled={isPending}
+                onClick={handleGenerateInvoice}
+              >
+                {isPending ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <>
+                    <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+                    Generate Medicine Invoice
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
         )}
       </section>
 
@@ -329,9 +370,9 @@ export function PharmacistCollectionInvoiceCard({
           </p>
         ) : !invoice ? (
           <p className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900">
-            <strong>Next Action:</strong> Billing Staff must generate the
-            hospital invoice from the <strong>Dispensing Billing Queue</strong>{' '}
-            before OTP verification can proceed.
+            <strong>Next Action:</strong> Click{' '}
+            <strong>Generate Medicine Invoice</strong> in the Linked Hospital
+            Invoice card on the left to unlock OTP verification.
           </p>
         ) : isOtpVerified ? (
           <div className="space-y-2.5">

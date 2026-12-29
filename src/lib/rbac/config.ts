@@ -416,15 +416,24 @@ export const ROLE_NAV: Record<UserRole, NavItem[]> = {
       icon: FlaskConical,
     },
     {
-      label: 'Activate Staff Account',
-      href: '/dashboard/patient/activate-staff',
-      icon: Shield,
-    },
-    {
       label: 'Invoices',
       href: '/dashboard/patient/invoices',
       icon: FileText,
-      comingSoon: true,
+    },
+    {
+      label: 'Payments',
+      href: '/dashboard/patient/payments',
+      icon: CreditCard,
+    },
+    {
+      label: 'Emergency Medicine',
+      href: '/dashboard/patient/emergency',
+      icon: AlertCircle,
+    },
+    {
+      label: 'Activate Staff Account',
+      href: '/dashboard/patient/activate-staff',
+      icon: Shield,
     },
     {
       label: 'Notifications',

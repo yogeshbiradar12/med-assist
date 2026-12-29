@@ -29,6 +29,8 @@ export function PatientRxCollectionOtpCard({
     return null
   }
 
+  const isDispensed = prescriptionStatus === 'DISPENSED'
+
   async function handleGenerateOtp() {
     setLoading(true)
     setError(null)
@@ -87,8 +89,9 @@ export function PatientRxCollectionOtpCard({
               Hospital Pharmacy Collection OTP
             </h2>
             <p className="text-xs text-muted-foreground">
-              Required after full invoice payment to physically collect
-              medicines at the hospital pharmacy counter.
+              {isDispensed
+                ? 'Generate this single-use 6-digit code to verify identity at the pharmacy counter (available once your invoice is generated; payment is completed after OTP verification).'
+                : 'Collection OTP unlocks once the pharmacy completes dispensing and your hospital invoice is generated.'}
             </p>
           </div>
         </div>
@@ -96,7 +99,7 @@ export function PatientRxCollectionOtpCard({
         <Button
           type="button"
           size="sm"
-          disabled={loading}
+          disabled={loading || !isDispensed}
           onClick={handleGenerateOtp}
         >
           {loading ? (

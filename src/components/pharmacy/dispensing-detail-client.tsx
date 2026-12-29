@@ -332,6 +332,40 @@ export function DispensingDetailClient({
         </div>
       </div>
 
+      {/* Ready for Collection → Prominent Complete Dispensing Callout */}
+      {isPending && detail.packing_status === 'READY_FOR_COLLECTION' && (
+        <div className="flex flex-col gap-3 rounded-xl border border-teal-200 bg-teal-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-xs text-teal-950">
+            <p className="font-semibold">
+              Medicines Packed &amp; Ready — Complete Dispensing Required
+            </p>
+            <p className="mt-0.5 text-teal-800">
+              Confirm Complete Dispensing to deduct FEFO stock once and send the
+              order to Billing for invoice generation.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            disabled={!canSubmitDispense || isDispensing}
+            onClick={handleDispense}
+            className="shrink-0"
+          >
+            {isDispensing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Processing...
+              </>
+            ) : (
+              <>
+                <ClipboardCheck className="h-4 w-4" />
+                Confirm Complete Dispensing
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+
       {/* Feedback Banner */}
       {feedback && (
         <div

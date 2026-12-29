@@ -43,6 +43,8 @@ function revalidateEncounterViews(encounterId?: string) {
   revalidatePath('/dashboard/receptionist/appointments')
   revalidatePath('/dashboard/patient')
   revalidatePath('/dashboard/patient/appointments')
+  revalidatePath('/dashboard/patient/prescriptions')
+  revalidatePath('/dashboard/patient/medical-records')
 }
 
 function mapEncounterError(error: {

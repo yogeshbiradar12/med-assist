@@ -201,6 +201,14 @@ export function PharmacistCollectionInvoiceCard({
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               Physically Handed Over
             </span>
+          ) : !canCollect ? (
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+              Awaiting Dispensing Completion
+            </span>
+          ) : !invoice ? (
+            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+              Awaiting Billing Invoice
+            </span>
           ) : isOtpVerified && isFullyPaid ? (
             <span className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E]">
               OTP Verified · Paid · Ready for Handover
@@ -210,7 +218,7 @@ export function PharmacistCollectionInvoiceCard({
               OTP Verified · Awaiting Full Payment
             </span>
           ) : (
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+            <span className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E]">
               Step 1: Verify Collection OTP
             </span>
           )}
@@ -262,9 +270,17 @@ export function PharmacistCollectionInvoiceCard({
             </div>
           </div>
         ) : !canCollect ? (
-          <p className="text-xs text-muted-foreground">
-            Allocate stock and complete dispensing first. Physical handover
-            follows OTP Verification → Full Payment → Physical Handover.
+          <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+            <strong>Next Action:</strong> Click{' '}
+            <strong>Confirm Complete Dispensing</strong> above to deduct FEFO
+            stock. OTP verification unlocks after dispensing and billing invoice
+            generation.
+          </p>
+        ) : !invoice ? (
+          <p className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900">
+            <strong>Next Action:</strong> Billing Staff must generate the
+            hospital invoice from the <strong>Dispensing Billing Queue</strong>{' '}
+            before OTP verification can proceed.
           </p>
         ) : isOtpVerified ? (
           <div className="space-y-2.5">

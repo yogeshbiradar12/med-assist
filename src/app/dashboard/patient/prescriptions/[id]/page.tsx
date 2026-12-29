@@ -5,6 +5,8 @@ import { ArrowLeft, Stethoscope } from 'lucide-react'
 
 import { requirePageAuth } from '@/lib/auth/authorization'
 import { getPatientPrescriptionDetail } from '@/lib/patient-portal/queries'
+import { getLivePatientPharmacyAndBillingData } from '@/lib/patient-portal/live-pharmacy-billing'
+import { formatPrescriptionCode } from '@/lib/prescriptions/utils'
 import { UnlinkedPatientNotice } from '@/components/patient-portal/unlinked-patient-notice'
 import { PatientRxCollectionOtpCard } from '@/components/patient-portal/patient-rx-collection-otp-card'
 import { PrescriptionDocument } from '@/components/prescriptions/prescription-document'
@@ -66,7 +68,68 @@ async function PatientPrescriptionDetailContent({ params }: PageProps) {
   }
 
   if (!detail) {
-    notFound()
+    // Fallback for own active-consultation prescription via auth.uid()-scoped RPC (Migration 033)
+    const liveData = await getLivePatientPharmacyAndBillingData().catch(() => ({
+      prescriptions: [],
+      emfPickups: [],
+      invoices: [],
+    }))
+    const liveRx = liveData.prescriptions.find((p) => p.prescription_id === id)
+    if (!liveRx) {
+      notFound()
+    }
+
+    return (
+      <div className="space-y-6 animate-enter">
+        <Link
+          href="/dashboard/patient/prescriptions"
+          className="inline-flex items-center gap-2 text-sm font-medium text-brand-primary"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to my prescriptions
+        </Link>
+
+        <PatientRxCollectionOtpCard
+          prescriptionId={liveRx.prescription_id}
+          prescriptionStatus={liveRx.status}
+        />
+
+        <div className="premium-card p-6 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-4">
+            <div>
+              <p className="text-base font-bold text-[#0F172A]">
+                {linkedPatient.full_name}{' '}
+                <span className="font-mono text-xs font-normal text-muted-foreground">
+                  ({linkedPatient.mrn})
+                </span>
+              </p>
+              <h1 className="font-mono text-sm font-semibold text-slate-700">
+                {formatPrescriptionCode(liveRx.prescription_id)} · Dr.{' '}
+                {liveRx.doctor_name}
+              </h1>
+            </div>
+            <span className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0F766E]">
+              {liveRx.status}
+            </span>
+          </div>
+
+          <div className="divide-y divide-border rounded-xl border border-border">
+            {liveRx.items.map((item) => (
+              <div key={item.item_id} className="p-3.5 text-xs">
+                <p className="font-semibold text-[#0F172A]">
+                  {item.dispensed_medicine_name ?? item.medicine_name}
+                  {item.strength ? ` (${item.strength})` : ''} · Qty:{' '}
+                  {item.quantity}
+                </p>
+                <p className="mt-0.5 text-muted-foreground">
+                  {item.dosage} · {item.frequency} · {item.duration_days} days
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    )
   }
 
   const { prescription, items } = detail

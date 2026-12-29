@@ -136,10 +136,7 @@ async function DispensingDetailContent({ params }: PageProps) {
             prescriptionId={result.detail.prescription.prescription_id}
             patientName={result.detail.prescription.patient_name}
             attendantName={result.detail.attendant_name}
-            canCollect={
-              result.detail.prescription.status === 'DISPENSED' ||
-              result.detail.packing_status === 'READY_FOR_COLLECTION'
-            }
+            canCollect={result.detail.prescription.status === 'DISPENSED'}
             snapshot={invoiceSnapshot}
           />
         </>

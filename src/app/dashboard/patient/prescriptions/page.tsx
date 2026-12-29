@@ -14,6 +14,10 @@ import {
 
 import { requirePageAuth } from '@/lib/auth/authorization'
 import { getPatientPrescriptions } from '@/lib/patient-portal/queries'
+import {
+  getLivePatientPharmacyAndBillingData,
+  type LivePatientPrescriptionView,
+} from '@/lib/patient-portal/live-pharmacy-billing'
 import { formatPortalISTDateTime } from '@/lib/patient-portal/utils'
 import { formatPrescriptionCode } from '@/lib/prescriptions/utils'
 import { UnlinkedPatientNotice } from '@/components/patient-portal/unlinked-patient-notice'
@@ -61,10 +65,23 @@ async function PatientPrescriptionsContent({ searchParams }: PageProps) {
   const status = typeof params.status === 'string' ? params.status.trim() : ''
 
   let data: Awaited<ReturnType<typeof getPatientPrescriptions>> | null = null
+  let pharmacyPrescriptions: LivePatientPrescriptionView[] = []
   let errorMessage = ''
 
   try {
-    data = await getPatientPrescriptions({ search, status })
+    const [rxData, liveData] = await Promise.all([
+      getPatientPrescriptions({ search, status }),
+      getLivePatientPharmacyAndBillingData().catch(() => ({
+        prescriptions: [] as LivePatientPrescriptionView[],
+        emfPickups: [],
+        invoices: [],
+      })),
+    ])
+    data = rxData
+    const seenIds = new Set(rxData.prescriptions.map((r) => r.prescription_id))
+    pharmacyPrescriptions = liveData.prescriptions.filter(
+      (p) => !seenIds.has(p.prescription_id)
+    )
   } catch {
     errorMessage =
       'Unable to load your prescriptions right now. Please refresh or contact hospital support.'
@@ -193,7 +210,8 @@ async function PatientPrescriptionsContent({ searchParams }: PageProps) {
               {data.totalCount === 1 ? 'prescription' : 'prescriptions'}
             </p>
 
-            {data.prescriptions.length === 0 ? (
+            {data.prescriptions.length === 0 &&
+            pharmacyPrescriptions.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border bg-slate-50/70 px-6 py-12 text-center">
                 <p className="text-sm font-medium text-[#0F172A]">
                   {data.filters.search || data.filters.status
@@ -203,11 +221,58 @@ async function PatientPrescriptionsContent({ searchParams }: PageProps) {
                 <p className="mt-1 text-xs text-muted-foreground">
                   {data.filters.search || data.filters.status
                     ? 'Try clearing or adjusting your search filters.'
-                    : 'Prescriptions issued during completed consultations will appear here.'}
+                    : 'Prescriptions issued by your doctor will appear here.'}
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
+                {pharmacyPrescriptions.map((rx) => (
+                  <div
+                    key={rx.prescription_id}
+                    className="rounded-xl border border-teal-200 bg-teal-50/30 p-5 transition-colors hover:border-teal-300"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-xs font-bold text-[#0F172A]">
+                            {formatPrescriptionCode(rx.prescription_id)}
+                          </span>
+                          <span className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E]">
+                            {rx.status}
+                          </span>
+                          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                            {rx.packing_status.replace(/_/g, ' ')}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1 font-medium text-[#0F172A]">
+                            <Stethoscope className="h-3.5 w-3.5 text-teal-700" />
+                            Dr. {rx.doctor_name}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <CalendarDays className="h-3.5 w-3.5 text-teal-700" />
+                            Issued: {formatPortalISTDateTime(rx.created_at)} IST
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-700">
+                          <strong>{rx.items.length}</strong>{' '}
+                          {rx.items.length === 1 ? 'medicine' : 'medicines'}
+                          {rx.dispensed_at
+                            ? ` · Dispensed ${formatPortalISTDateTime(rx.dispensed_at)} IST`
+                            : ''}
+                        </p>
+                      </div>
+
+                      <Link
+                        href={`${BASE_PATH}/${rx.prescription_id}`}
+                        className="premium-button-outline inline-flex shrink-0 items-center gap-1.5 px-3.5 py-2 text-xs"
+                      >
+                        View &amp; Collection OTP
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                ))}
                 {data.prescriptions.map((rx) => (
                   <div
                     key={rx.prescription_id}

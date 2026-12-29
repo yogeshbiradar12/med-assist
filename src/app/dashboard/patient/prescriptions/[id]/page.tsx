@@ -46,7 +46,15 @@ async function PatientPrescriptionDetailContent({ params }: PageProps) {
   const user = await requirePageAuth('/dashboard/patient/prescriptions')
   const { id } = await params
 
-  const { linkedPatient, detail } = await getPatientPrescriptionDetail(id)
+  const [{ linkedPatient, detail }, liveData] = await Promise.all([
+    getPatientPrescriptionDetail(id),
+    getLivePatientPharmacyAndBillingData().catch(() => ({
+      prescriptions: [],
+      emfPickups: [],
+      invoices: [],
+    })),
+  ])
+  const liveRx = liveData.prescriptions.find((p) => p.prescription_id === id)
 
   if (!linkedPatient) {
     return (
@@ -68,13 +76,6 @@ async function PatientPrescriptionDetailContent({ params }: PageProps) {
   }
 
   if (!detail) {
-    // Fallback for own active-consultation prescription via auth.uid()-scoped RPC (Migration 033)
-    const liveData = await getLivePatientPharmacyAndBillingData().catch(() => ({
-      prescriptions: [],
-      emfPickups: [],
-      invoices: [],
-    }))
-    const liveRx = liveData.prescriptions.find((p) => p.prescription_id === id)
     if (!liveRx) {
       notFound()
     }
@@ -92,6 +93,7 @@ async function PatientPrescriptionDetailContent({ params }: PageProps) {
         <PatientRxCollectionOtpCard
           prescriptionId={liveRx.prescription_id}
           prescriptionStatus={liveRx.status}
+          collectionState={liveRx}
         />
 
         <div className="premium-card p-6 space-y-4">
@@ -158,10 +160,11 @@ async function PatientPrescriptionDetailContent({ params }: PageProps) {
         </div>
       </div>
 
-      {/* Hospital Pharmacy Collection OTP (Hidden in Print) */}
+      {/* Hospital Pharmacy Collection OTP & Collection Status (Hidden in Print) */}
       <PatientRxCollectionOtpCard
         prescriptionId={prescription.prescription_id}
         prescriptionStatus={prescription.status}
+        collectionState={liveRx ?? null}
       />
 
       {/* Reusable Printable Prescription Document (Read-Only) */}

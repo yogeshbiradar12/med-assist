@@ -24,6 +24,16 @@ export type LivePatientPrescriptionView = {
   doctor_name: string
   created_at: string
   dispensed_at: string | null
+  otp_verified_at?: string | null
+  collected_at?: string | null
+  collected_by_type?: 'PATIENT' | 'AUTHORIZED_ATTENDANT' | null
+  collected_by_name?: string | null
+  invoice_id?: string | null
+  invoice_number?: string | null
+  invoice_status?: string | null
+  invoice_total?: number | null
+  invoice_amount_paid?: number | null
+  invoice_outstanding_balance?: number | null
   items: LivePatientPrescriptionItem[]
 }
 

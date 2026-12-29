@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   CheckCircle2,
+  CreditCard,
   KeyRound,
   Loader2,
   Receipt,
@@ -13,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import {
   completePrescriptionHandoverAction,
+  recordPharmacyCounterPaymentAction,
   verifyPrescriptionCollectionOtpAction,
 } from '@/lib/pharmacy/actions'
 import { formatINRCurrency, formatPharmacyISTDateTime } from '@/lib/pharmacy/utils'
@@ -63,6 +65,15 @@ export function PharmacistCollectionInvoiceCard({
   >('PATIENT')
   const [collectorName, setCollectorName] = useState(patientName)
   const [otpCode, setOtpCode] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'UPI' | 'CARD'>(
+    'UPI'
+  )
+  const [paymentAmount, setPaymentAmount] = useState(
+    snapshot?.invoice
+      ? String(Number(snapshot.invoice.outstanding_balance).toFixed(2))
+      : ''
+  )
+  const [paymentRef, setPaymentRef] = useState('')
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error'
     message: string
@@ -103,6 +114,46 @@ export function PharmacistCollectionInvoiceCard({
         type: 'success',
         message:
           'OTP verified. Once full payment is confirmed, click Confirm Physical Handover.',
+      })
+      router.refresh()
+    })
+  }
+
+  function handleRecordCounterPayment(e: React.FormEvent) {
+    e.preventDefault()
+    if (!invoice) return
+    setFeedback(null)
+    const parsedAmt = Number(paymentAmount)
+    if (!Number.isFinite(parsedAmt) || parsedAmt <= 0) {
+      setFeedback({
+        type: 'error',
+        message: 'Enter a valid positive payment amount.',
+      })
+      return
+    }
+    startTransition(async () => {
+      const res = await recordPharmacyCounterPaymentAction({
+        prescription_id: prescriptionId,
+        invoice_id: invoice.invoice_id,
+        amount: parsedAmt,
+        payment_method: paymentMethod,
+        reference_number: paymentRef.trim() || null,
+        notes: 'Recorded at hospital pharmacy counter after OTP verification',
+      })
+      if (!res.success) {
+        setFeedback({
+          type: 'error',
+          message: res.error ?? 'Unable to record counter payment.',
+        })
+        return
+      }
+      setPaymentRef('')
+      setFeedback({
+        type: 'success',
+        message:
+          res.data && res.data.outstanding_balance <= 0
+            ? 'Full counter payment recorded. You can now confirm physical medicine handover.'
+            : `Counter payment recorded. Remaining balance: ${formatINRCurrency(res.data?.outstanding_balance ?? 0)}.`,
       })
       router.refresh()
     })
@@ -304,13 +355,80 @@ export function PharmacistCollectionInvoiceCard({
             </div>
 
             {!isFullyPaid ? (
-              <p className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900">
-                <strong>Step 2 Pending (Payment):</strong> Physical handover
-                requires a fully <strong>PAID</strong> hospital invoice.
-                {invoice
-                  ? ` Outstanding balance: ${formatINRCurrency(Number(invoice.outstanding_balance))}.`
-                  : ' Waiting for Billing Staff to issue and settle the invoice.'}
-              </p>
+              <form
+                onSubmit={handleRecordCounterPayment}
+                className="space-y-2.5 rounded-lg border border-amber-200 bg-amber-50/70 p-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-amber-950">
+                  <p className="font-semibold">
+                    Step 2: Record Counter Payment ({invoice.invoice_number})
+                  </p>
+                  <span className="font-bold tabular-nums text-[#DC2626]">
+                    Due:{' '}
+                    {formatINRCurrency(Number(invoice.outstanding_balance))}
+                  </span>
+                </div>
+                <p className="text-[11px] text-amber-900">
+                  Total: {formatINRCurrency(Number(invoice.total))} · Paid:{' '}
+                  {formatINRCurrency(Number(invoice.amount_paid))} · Recorded
+                  counter receipt (not an online payment gateway).
+                </p>
+
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) =>
+                      setPaymentMethod(
+                        e.target.value as 'CASH' | 'UPI' | 'CARD'
+                      )
+                    }
+                    aria-label="Payment method"
+                    className="premium-input border border-amber-300 bg-white px-2.5 py-1.5 text-xs outline-none"
+                  >
+                    <option value="UPI">UPI</option>
+                    <option value="CASH">Cash</option>
+                    <option value="CARD">Card</option>
+                  </select>
+
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    max={Number(invoice.outstanding_balance)}
+                    required
+                    value={paymentAmount}
+                    onChange={(e) => setPaymentAmount(e.target.value)}
+                    aria-label="Payment amount"
+                    className="premium-input border border-amber-300 bg-white px-2.5 py-1.5 text-xs tabular-nums outline-none"
+                  />
+
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={paymentRef}
+                    onChange={(e) => setPaymentRef(e.target.value)}
+                    placeholder="Ref # (optional)"
+                    aria-label="Payment reference"
+                    className="premium-input border border-amber-300 bg-white px-2.5 py-1.5 text-xs outline-none"
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="w-full"
+                  disabled={isPending}
+                >
+                  {isPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <>
+                      <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                      Record Counter Payment
+                    </>
+                  )}
+                </Button>
+              </form>
             ) : (
               <Button
                 type="button"

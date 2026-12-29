@@ -1009,3 +1009,86 @@ export async function completePrescriptionHandoverAction(
     data: { completed: true, reason: data.reason ?? 'HANDED_OVER' },
   }
 }
+
+export async function recordPharmacyCounterPaymentAction(input: {
+  prescription_id: string
+  invoice_id: string
+  amount: number
+  payment_method: 'CASH' | 'UPI' | 'CARD'
+  reference_number?: string | null
+  notes?: string | null
+}): Promise<
+  PharmacyMutationResult<{
+    payment_id: string
+    invoice_status: string
+    outstanding_balance: number
+  }>
+> {
+  const auth = await requireAuthorizedPharmacyActor()
+  if (auth.error || !auth.actor) {
+    return { error: auth.error ?? 'Unauthorized' }
+  }
+
+  const rxId = input.prescription_id?.trim()
+  const invId = input.invoice_id?.trim()
+  const amount = Number(input.amount)
+  if (!rxId || !invId || !Number.isFinite(amount) || amount <= 0) {
+    return { error: 'Enter a valid positive payment amount.' }
+  }
+  if (!['CASH', 'UPI', 'CARD'].includes(input.payment_method)) {
+    return { error: 'Select a valid payment method (CASH, UPI, or CARD).' }
+  }
+
+  const { randomUUID } = await import('node:crypto')
+  const { createClient } = await import('@/lib/supabase/server')
+  const supabase = await createClient()
+  const rpcClient = supabase as unknown as {
+    rpc: (
+      fn: string,
+      args: Record<string, unknown>
+    ) => Promise<{
+      data: {
+        payment_id?: string
+        invoice_status?: string
+        outstanding_balance?: number
+      } | null
+      error: { message: string } | null
+    }>
+  }
+
+  const idempotencyKey = `rxpay:${rxId.slice(0, 8)}:${randomUUID().slice(0, 12)}`
+  const { data, error } = await rpcClient.rpc('record_invoice_payment', {
+    p_invoice_id: invId,
+    p_amount: Math.round(amount * 100) / 100,
+    p_payment_method: input.payment_method,
+    p_idempotency_key: idempotencyKey,
+    p_reference_number: input.reference_number?.trim() || null,
+    p_notes: input.notes?.trim() || 'Pharmacy counter payment',
+  })
+
+  if (error) {
+    return { error: error.message }
+  }
+
+  revalidatePath('/dashboard/pharmacist')
+  revalidatePath('/dashboard/pharmacist/dispensing')
+  revalidatePath(`/dashboard/pharmacist/dispensing/${rxId}`)
+  revalidatePath('/dashboard/billing')
+  revalidatePath('/dashboard/billing/invoices')
+  revalidatePath(`/dashboard/billing/invoices/${invId}`)
+  revalidatePath('/dashboard/billing/payments')
+  revalidatePath('/dashboard/patient/prescriptions')
+  revalidatePath(`/dashboard/patient/prescriptions/${rxId}`)
+  revalidatePath('/dashboard/patient/invoices')
+  revalidatePath(`/dashboard/patient/invoices/${invId}`)
+  revalidatePath('/dashboard/patient/payments')
+
+  return {
+    success: true,
+    data: {
+      payment_id: data?.payment_id ?? '',
+      invoice_status: data?.invoice_status ?? 'PAID',
+      outstanding_balance: Number(data?.outstanding_balance ?? 0),
+    },
+  }
+}

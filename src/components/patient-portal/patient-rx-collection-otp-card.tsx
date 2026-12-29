@@ -1,7 +1,8 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
-import { Check, Copy, KeyRound, Loader2 } from 'lucide-react'
+import { Check, CheckCircle2, Copy, KeyRound, Loader2, Receipt } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 
@@ -12,12 +13,25 @@ type IssuedOtp = {
   authorized_attendant_name: string | null
 }
 
+export type PatientRxCollectionState = {
+  otp_verified_at?: string | null
+  collected_at?: string | null
+  collected_by_type?: 'PATIENT' | 'AUTHORIZED_ATTENDANT' | null
+  collected_by_name?: string | null
+  invoice_id?: string | null
+  invoice_number?: string | null
+  invoice_status?: string | null
+  invoice_outstanding_balance?: number | null
+}
+
 export function PatientRxCollectionOtpCard({
   prescriptionId,
   prescriptionStatus,
+  collectionState,
 }: {
   prescriptionId: string
   prescriptionStatus: string
+  collectionState?: PatientRxCollectionState | null
 }) {
   const [loading, setLoading] = useState(false)
   const [attendantName, setAttendantName] = useState('')
@@ -30,6 +44,69 @@ export function PatientRxCollectionOtpCard({
   }
 
   const isDispensed = prescriptionStatus === 'DISPENSED'
+  const isCollected = Boolean(collectionState?.collected_at)
+  const isOtpVerified = Boolean(collectionState?.otp_verified_at) || isCollected
+
+  if (isCollected && collectionState) {
+    return (
+      <section className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 print:hidden">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2
+              className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
+              aria-hidden="true"
+            />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold text-emerald-950">
+                  Medicines Collected
+                </h2>
+                <span className="rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                  Collected
+                </span>
+                {collectionState.invoice_status && (
+                  <span className="rounded-full border border-teal-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E]">
+                    Invoice {collectionState.invoice_status}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-xs text-emerald-900">
+                Handed over to{' '}
+                <strong>
+                  {collectionState.collected_by_type === 'AUTHORIZED_ATTENDANT'
+                    ? 'Authorized Attendant'
+                    : 'Patient'}
+                  {collectionState.collected_by_name
+                    ? ` (${collectionState.collected_by_name})`
+                    : ''}
+                </strong>
+                {collectionState.collected_at
+                  ? ` on ${new Date(collectionState.collected_at).toLocaleString(
+                      'en-IN',
+                      { timeZone: 'Asia/Kolkata' }
+                    )} IST`
+                  : ''}
+                .
+              </p>
+            </div>
+          </div>
+
+          {collectionState.invoice_id && (
+            <Link
+              href={`/dashboard/patient/invoices/${collectionState.invoice_id}`}
+              className="premium-button-outline inline-flex items-center gap-1.5 bg-white px-3 py-1.5 text-xs"
+            >
+              <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+              View / Print Receipt
+              {collectionState.invoice_number
+                ? ` (${collectionState.invoice_number})`
+                : ''}
+            </Link>
+          )}
+        </div>
+      </section>
+    )
+  }
 
   async function handleGenerateOtp() {
     setLoading(true)
@@ -96,23 +173,37 @@ export function PatientRxCollectionOtpCard({
           </div>
         </div>
 
-        <Button
-          type="button"
-          size="sm"
-          disabled={loading || !isDispensed}
-          onClick={handleGenerateOtp}
-        >
-          {loading ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Generating...
-            </>
-          ) : otp ? (
-            'Regenerate OTP'
-          ) : (
-            'Generate Collection OTP'
+        <div className="flex flex-wrap items-center gap-2">
+          {collectionState?.invoice_id && (
+            <Link
+              href={`/dashboard/patient/invoices/${collectionState.invoice_id}`}
+              className="premium-button-outline inline-flex items-center gap-1.5 bg-white px-3 py-1.5 text-xs"
+            >
+              <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+              {collectionState.invoice_number ?? 'Invoice'} (
+              {collectionState.invoice_status ?? 'ISSUED'})
+            </Link>
           )}
-        </Button>
+          <Button
+            type="button"
+            size="sm"
+            disabled={loading || !isDispensed}
+            onClick={handleGenerateOtp}
+          >
+            {loading ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Generating...
+              </>
+            ) : otp ? (
+              'Regenerate OTP'
+            ) : isOtpVerified ? (
+              'Change Collector / Regenerate OTP'
+            ) : (
+              'Generate Collection OTP'
+            )}
+          </Button>
+        </div>
       </div>
 
       <div className="mt-3">

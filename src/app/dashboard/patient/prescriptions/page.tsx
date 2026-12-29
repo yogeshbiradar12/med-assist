@@ -66,6 +66,7 @@ async function PatientPrescriptionsContent({ searchParams }: PageProps) {
 
   let data: Awaited<ReturnType<typeof getPatientPrescriptions>> | null = null
   let pharmacyPrescriptions: LivePatientPrescriptionView[] = []
+  const liveByRxId = new Map<string, LivePatientPrescriptionView>()
   let errorMessage = ''
 
   try {
@@ -78,6 +79,9 @@ async function PatientPrescriptionsContent({ searchParams }: PageProps) {
       })),
     ])
     data = rxData
+    for (const p of liveData.prescriptions) {
+      liveByRxId.set(p.prescription_id, p)
+    }
     const seenIds = new Set(rxData.prescriptions.map((r) => r.prescription_id))
     pharmacyPrescriptions = liveData.prescriptions.filter(
       (p) => !seenIds.has(p.prescription_id)
@@ -240,9 +244,24 @@ async function PatientPrescriptionsContent({ searchParams }: PageProps) {
                           <span className="rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E]">
                             {rx.status}
                           </span>
-                          <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
-                            {rx.packing_status.replace(/_/g, ' ')}
-                          </span>
+                          {rx.collected_at ? (
+                            <span className="rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                              Collected
+                            </span>
+                          ) : rx.otp_verified_at ? (
+                            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                              OTP Verified · Awaiting Handover
+                            </span>
+                          ) : (
+                            <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                              {rx.packing_status.replace(/_/g, ' ')}
+                            </span>
+                          )}
+                          {rx.invoice_status && (
+                            <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                              {rx.invoice_number ?? 'Invoice'}: {rx.invoice_status}
+                            </span>
+                          )}
                         </div>
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                           <span className="inline-flex items-center gap-1 font-medium text-[#0F172A]">
@@ -263,17 +282,29 @@ async function PatientPrescriptionsContent({ searchParams }: PageProps) {
                         </p>
                       </div>
 
-                      <Link
-                        href={`${BASE_PATH}/${rx.prescription_id}`}
-                        className="premium-button-outline inline-flex shrink-0 items-center gap-1.5 px-3.5 py-2 text-xs"
-                      >
-                        View &amp; Collection OTP
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {rx.invoice_id && (
+                          <Link
+                            href={`/dashboard/patient/invoices/${rx.invoice_id}`}
+                            className="premium-button-outline inline-flex items-center gap-1.5 bg-white px-3 py-2 text-xs"
+                          >
+                            View / Print Receipt
+                          </Link>
+                        )}
+                        <Link
+                          href={`${BASE_PATH}/${rx.prescription_id}`}
+                          className="premium-button-outline inline-flex shrink-0 items-center gap-1.5 px-3.5 py-2 text-xs"
+                        >
+                          {rx.collected_at ? 'View Details' : 'View & Collection OTP'}
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 ))}
-                {data.prescriptions.map((rx) => (
+                {data.prescriptions.map((rx) => {
+                  const liveMeta = liveByRxId.get(rx.prescription_id)
+                  return (
                   <div
                     key={rx.prescription_id}
                     className="rounded-xl border border-border bg-white p-5 transition-colors hover:border-teal-300"
@@ -285,6 +316,17 @@ async function PatientPrescriptionsContent({ searchParams }: PageProps) {
                             {formatPrescriptionCode(rx.prescription_id)}
                           </span>
                           <PrescriptionStatusBadge status={rx.status} />
+                          {liveMeta?.collected_at && (
+                            <span className="rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                              Collected
+                            </span>
+                          )}
+                          {liveMeta?.invoice_status && (
+                            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">
+                              {liveMeta.invoice_number ?? 'Invoice'}:{' '}
+                              {liveMeta.invoice_status}
+                            </span>
+                          )}
                           <EncounterTypeBadge
                             type={rx.encounter_type}
                             compact
@@ -316,16 +358,27 @@ async function PatientPrescriptionsContent({ searchParams }: PageProps) {
                         </p>
                       </div>
 
-                      <Link
-                        href={`${BASE_PATH}/${rx.prescription_id}`}
-                        className="premium-button-outline inline-flex shrink-0 items-center gap-1.5 px-3.5 py-2 text-xs"
-                      >
-                        View &amp; Print
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {liveMeta?.invoice_id && (
+                          <Link
+                            href={`/dashboard/patient/invoices/${liveMeta.invoice_id}`}
+                            className="premium-button-outline inline-flex items-center gap-1.5 px-3 py-2 text-xs"
+                          >
+                            View / Print Receipt
+                          </Link>
+                        )}
+                        <Link
+                          href={`${BASE_PATH}/${rx.prescription_id}`}
+                          className="premium-button-outline inline-flex shrink-0 items-center gap-1.5 px-3.5 py-2 text-xs"
+                        >
+                          View &amp; Print
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
                     </div>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </div>
